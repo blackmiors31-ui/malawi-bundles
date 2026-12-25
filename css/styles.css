@@ -26,3 +26,28 @@ body{background:var(--bg);color:var(--text)}.topbar{background:#0d0e12;border-co
 .tnm-round{font-size:17px;letter-spacing:0}
 .network-round{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1}
 @media(max-width:700px){.airtel-round{font-size:11px}.tnm-round{font-size:15px}}
+
+/* Top-of-page network chooser: two evenly aligned network icons */
+#networks{margin-top:18px;padding:22px 20px 16px;border:1px solid #353b46;border-radius:20px;background:linear-gradient(145deg,#171a20,#101216)}
+#networks .section-heading{align-items:center;justify-content:center;text-align:center;margin-bottom:14px}
+#networks .section-heading>div{width:100%}
+#networks .step-badge{position:absolute;right:24px;top:24px}
+.network-grid{display:grid;grid-template-columns:repeat(2,minmax(0,170px));justify-content:center;align-items:center;gap:18px;margin:12px auto}
+.network{position:relative;min-height:124px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;border-radius:18px;padding:14px}
+.network.active{padding:13px}
+.network-round{width:76px;height:76px;flex:0 0 76px}
+.airtel-round{font-size:14px;letter-spacing:-.6px}
+.tnm-round{font-size:19px;letter-spacing:0}
+.network .check{position:absolute;top:8px;right:10px}
+#networks .brand-note{text-align:center}
+@media(max-width:700px){
+ #networks{margin-top:12px;padding:18px 10px 12px}
+ #networks .step-badge{position:static;margin-left:8px}
+ #networks .section-heading{flex-direction:column;gap:6px}
+ .network-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+ .network{min-height:112px;padding:10px}
+ .network.active{padding:9px}
+ .network-round{width:68px;height:68px;flex-basis:68px}
+ .airtel-round{font-size:12px}
+ .tnm-round{font-size:17px}
+}
