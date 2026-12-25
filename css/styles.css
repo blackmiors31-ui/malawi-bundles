@@ -20,3 +20,9 @@ body{background:var(--bg);color:var(--text)}.topbar{background:#0d0e12;border-co
 .tnm-round{background:#159447;border-color:#55d98a;font-size:17px;letter-spacing:-1px}
 .network.active .network-round{transform:scale(1.04);box-shadow:0 0 0 4px #ffffff20,0 8px 20px #0009}
 @media(max-width:700px){.network-round{width:54px;height:54px;flex-basis:54px;font-size:22px}.tnm-round{font-size:15px}}
+
+/* Center full network names inside their circular icons */
+.airtel-round{font-size:13px;letter-spacing:-.5px;white-space:nowrap}
+.tnm-round{font-size:17px;letter-spacing:0}
+.network-round{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1}
+@media(max-width:700px){.airtel-round{font-size:11px}.tnm-round{font-size:15px}}
