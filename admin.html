@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090a0d">
+<title>Admin Dashboard | Malawi Bundles</title>
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <a class="brand" href="index.html"><span class="mark">MB<span>.</span></span><span>MALAWI <b>BUNDLES</b><small>ADMIN CONSOLE</small></span></a>
+  <div class="side-label">WORKSPACE</div>
+  <a class="nav active" href="#overview">▦ <span>Overview</span></a>
+  <a class="nav" href="#customers">♙ <span>Customers</span><b class="nav-count">0</b></a>
+  <a class="nav" href="#orders">▤ <span>Orders</span></a>
+  <a class="nav" href="#catalogue">▣ <span>Bundle catalogue</span></a>
+  <div class="side-label">MANAGEMENT</div>
+  <a class="nav" href="#settings">⚙ <span>Settings</span></a>
+  <div class="sidebar-bottom"><span class="status-dot"></span><span>Backend not connected</span></div>
+</aside>
+<main class="main">
+<header class="top">
+ <div><div class="crumb">MALAWI BUNDLES <span>/</span> ADMIN</div><h1>Admin dashboard</h1><p>Manage your customers, orders and bundle catalogue.</p></div>
+ <a class="view-site" href="index.html">↗ View website</a>
+</header>
+<section class="alert"><span class="alert-icon">!</span><div><b>Setup required before live management</b><p>This is the dashboard interface preview. Customer accounts and orders are not connected to a secure database yet, so no real customer records are available here. Do not use this page to collect or store customer information.</p></div></section>
+<section class="stats" id="overview">
+ <article class="stat"><div class="stat-top"><span>REGISTERED CUSTOMERS</span><i>♙</i></div><strong>—</strong><small>Waiting for secure account system</small></article>
+ <article class="stat"><div class="stat-top"><span>ORDERS TODAY</span><i>▤</i></div><strong>—</strong><small>Waiting for order database</small></article>
+ <article class="stat"><div class="stat-top"><span>COMPLETED SALES</span><i>✓</i></div><strong>—</strong><small>Payments not connected</small></article>
+ <article class="stat"><div class="stat-top"><span>REVENUE</span><i>MWK</i></div><strong>—</strong><small>No live transactions yet</small></article>
+</section>
+<section class="panel" id="customers">
+ <div class="panel-head"><div><div class="kicker">CUSTOMER MANAGEMENT</div><h2>Registered customers</h2><p>Search and manage customer accounts once registration is connected.</p></div><button class="export" disabled>↓ Export CSV</button></div>
+ <div class="filters"><label class="search">⌕ <input id="search" type="search" placeholder="Search by phone number"></label><select id="status"><option value="all">All statuses</option><option>Active</option><option>Blocked</option></select></div>
+ <div class="table-wrap"><table><thead><tr><th>PHONE NUMBER</th><th>JOINED</th><th>ORDERS</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody><tr><td colspan="5" class="empty"><span>♙</span><b>No customer records to show</b><small>Real registered customers will appear here after secure phone OTP registration and database setup.</small></td></tr></tbody></table></div>
+</section>
+<section class="lower-grid">
+ <article class="panel" id="orders"><div class="kicker">SALES ACTIVITY</div><h2>Recent orders</h2><div class="empty compact"><span>▤</span><b>No orders yet</b><small>Order history will appear when checkout is connected.</small></div></article>
+ <article class="panel" id="catalogue"><div class="kicker">PRODUCTS</div><h2>Bundle catalogue</h2><div class="catalog-row"><span class="network-logo airtel">A</span><div><b>Airtel</b><small>Catalogue needs final verification</small></div><span class="pill pending">Review</span></div><div class="catalog-row"><span class="network-logo tnm">TNM</span><div><b>TNM</b><small>Prices still being verified</small></div><span class="pill pending">Review</span></div></article>
+</section>
+<section class="panel security" id="settings"><div class="kicker">NEXT SETUP STEP</div><h2>Secure your admin access</h2><p>Before real customer data is displayed, the site needs a private admin sign-in, server-side role checks, a protected database, and audit logs. A password placed inside this public website would not be secure.</p><div class="setup-list"><span>01 <b>Secure backend and database</b></span><span>02 <b>Phone number OTP accounts</b></span><span>03 <b>Admin-only access and customer controls</b></span><span>04 <b>Order, payment and delivery records</b></span></div></section>
+<footer>© 2026 Malawi Bundles <span>ADMIN PREVIEW · DARK HIGH-CONTRAST THEME</span></footer>
+</main></div>
+</body></html>
