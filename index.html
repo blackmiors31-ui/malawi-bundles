@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171717">
+  <title>Malawi Bundles</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">MB</span><span>Malawi <b>Bundles</b><small>Stay connected, Malawi.</small></span></a>
+    <button class="icon-button" id="settingsBtn" aria-label="Open settings">⚙</button>
+  </header>
+  <main class="container">
+    <section class="hero"><div class="eyebrow">SIMPLE • FAST • CONNECTED</div><h1>Your next bundle<br><span>is just a few taps away.</span></h1><p>Choose your network, explore a bundle and review your details.</p><div class="hero-pills"><span>🇲🇼 Made for Malawi</span><span>Prices in MWK</span></div></section>
+    <section class="section"><div class="section-heading"><div><p class="eyebrow">STEP 1</p><h2>Choose network</h2></div></div><div class="network-grid"><button class="network active" data-network="Airtel"><span class="network-icon airtel-icon">A</span><span><b>Airtel</b><small>Mobile network</small></span><span class="check">✓</span></button><button class="network" data-network="TNM"><span class="network-icon tnm-icon">T</span><span><b>TNM</b><small>Mobile network</small></span><span class="check">✓</span></button></div></section>
+    <section class="section"><div class="section-heading"><div><p class="eyebrow">STEP 2</p><h2>Choose bundle type</h2></div></div><div class="tabs" role="group" aria-label="Bundle type"><button class="tab active" data-category="Mobile data">📱 Mobile data</button><button class="tab" data-category="Wi-Fi">📶 Wi-Fi</button></div><div class="bundle-list" id="bundleList"></div><p class="note">Bundle names, prices and allowances shown here are sample placeholders for the prototype. Confirm official offers before enabling purchases.</p></section>
+    <section class="section form-section"><p class="eyebrow">STEP 3</p><h2>Review your bundle</h2><label for="phone">Phone number</label><input id="phone" type="tel" inputmode="tel" placeholder="e.g. 0991234567" autocomplete="tel"><div class="summary" id="summary">Select a bundle above to see your order summary.</div><button class="primary-button" id="reviewBtn">Review order</button><p class="smallprint">Prototype only: no payment is collected and no data bundle is purchased.</p></section>
+    <footer>© 2026 Malawi Bundles · Prototype</footer>
+  </main>
+  <dialog id="settingsDialog"><form method="dialog" class="dialog-head"><div><p class="eyebrow">PERSONALISE</p><h2>App settings</h2></div><button class="close" aria-label="Close">×</button></form><p class="settings-label">Choose a colour theme</p><div class="theme-list"><button data-theme="black-red"><i class="swatch black-red"></i>Black &amp; Red</button><button data-theme="blue-white"><i class="swatch blue-white"></i>Blue &amp; White</button><button data-theme="white-red"><i class="swatch white-red"></i>White &amp; Red</button><button data-theme="black-blue"><i class="swatch black-blue"></i>Black &amp; Blue</button><button data-theme="red-white"><i class="swatch red-white"></i>Red &amp; White</button></div><p class="smallprint">Theme changes apply immediately.</p></dialog>
+  <dialog id="reviewDialog"><form method="dialog" class="dialog-head"><div><p class="eyebrow">ORDER PREVIEW</p><h2>Check your details</h2></div><button class="close" aria-label="Close">×</button></form><div id="reviewDetails"></div><p class="smallprint">This is only a preview. Real purchases need an authorised integration with the network operator or an approved payment provider.</p><button class="primary-button" id="doneBtn">Close preview</button></dialog>
+  <script src="js/app.js"></script>
+</body>
+</html>
