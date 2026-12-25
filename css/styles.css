@@ -13,3 +13,10 @@ body{background:var(--bg);color:var(--text)}.topbar{background:#0d0e12;border-co
 .icon-nav .tab.active b{color:#ff6b87}
 .icon-nav .tab:hover .round-icon{transform:translateY(-3px)}
 @media(max-width:700px){.round-action{width:43px;height:43px;font-size:21px}.icon-nav{gap:5px;margin:16px 0 20px}.icon-nav .round-icon{width:55px;height:55px;font-size:25px}.icon-nav .tab b{font-size:10px}}
+
+/* Distinctive network selector circles: Airtel red, TNM green */
+.network-round{width:66px;height:66px;flex:0 0 66px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:1000;box-shadow:0 7px 18px #0008;border:3px solid #fff;font-size:26px}
+.airtel-round{background:#e51b35;border-color:#ff6475}
+.tnm-round{background:#159447;border-color:#55d98a;font-size:17px;letter-spacing:-1px}
+.network.active .network-round{transform:scale(1.04);box-shadow:0 0 0 4px #ffffff20,0 8px 20px #0009}
+@media(max-width:700px){.network-round{width:54px;height:54px;flex-basis:54px;font-size:22px}.tnm-round{font-size:15px}}
