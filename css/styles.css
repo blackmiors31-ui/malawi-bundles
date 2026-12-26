@@ -5,3 +5,7 @@
 
 /* Five-colour controls: transparency affects decorative surfaces while text and key actions remain legible. */
 html{background:rgb(var(--charcoal))}body{background:color-mix(in srgb,rgb(var(--black)) calc(var(--black-a)),rgb(var(--charcoal)))}.nav-icon{background:color-mix(in srgb,rgb(var(--red)) calc(var(--red-a)),rgb(var(--charcoal)))}.tnm-icon{background:color-mix(in srgb,rgb(var(--green)) calc(var(--green-a)),rgb(var(--charcoal)))}.airtel-brand{background:color-mix(in srgb,rgb(var(--red)) calc(var(--red-a)),rgb(var(--charcoal)))}.tnm-brand{background:color-mix(in srgb,rgb(var(--green)) calc(var(--green-a)),rgb(var(--charcoal)))}.topbar,.network-card,.catalogue-panel,.service-card,.settings-panel{border-color:rgba(255,255,255,calc(var(--white-a)*.16))}
+
+.service-link{display:block;transition:transform .18s,border-color .18s}.service-link:hover{transform:translateY(-3px);border-color:rgba(235,24,48,.65)}.service-link .tag{white-space:normal;line-height:1.4}.nav-icon{font-size:27px}
+@media(max-width:760px){.quick-nav{grid-template-columns:repeat(3,1fr);row-gap:20px}.nav-icon{width:54px;height:54px}.service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.service-card{padding:14px}.service-card h3{font-size:13px}}
+@media(max-width:420px){.service-grid{grid-template-columns:1fr}.nav-item b{font-size:10px}}
