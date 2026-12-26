@@ -83,4 +83,17 @@
 <footer><a class="brand" href="#"><span class="brand-mark">MB</span><span>MALAWI <b>BUNDLES</b></span></a><span>© 2026 Malawi Bundles · Malawi</span><span>Some services require approved provider integrations</span></footer>
 </main>
 <dialog id="accountDialog"><form method="dialog" class="dialog-head"><div><p class="eyebrow">CUSTOMER ACCOUNT</p><h2>Account access</h2></div><button class="close" aria-label="Close">×</button></form><p>Secure registration and sign-in are part of the backend implementation phase.</p><div class="notice">This preview does not create accounts or collect passwords. A secure server, verified email/phone process and password hashing must be in place first.</div><button class="btn btn-red full" id="closeAccount">Close</button></dialog>
-<script src="js/theme.js"></script><script src="js/app.js"></script><script src="js/bundles.js"></script></body></html>
+<script src="js/theme.js"></script><script src="js/app.js"></script><script src="js/bundles.js"></script>
+<script>
+(function(){
+ const params=new URLSearchParams(location.search);
+ if(params.get("payment")!=="return")return;
+ const notice=document.createElement("section");
+ notice.setAttribute("role","status");
+ notice.style.cssText="margin:18px auto;padding:16px 20px;max-width:1100px;border:1px solid #b88b35;border-radius:12px;background:#211b0e;color:#fff;line-height:1.6";
+ notice.innerHTML="<strong>Payment return received.</strong> We are not treating the browser redirect as proof of payment. Please sign in and check your payment record; the server must verify the transaction before it is marked successful. Your bundle is not delivered until an authorised supplier fulfils the order. <button type=\"button\" id=\"paymentReturnSignIn\" style=\"margin-left:8px;padding:8px 12px;border-radius:8px;border:1px solid #777;background:#111;color:#fff\">Open sign in</button>";
+ document.querySelector("main")?.prepend(notice);
+ document.getElementById("paymentReturnSignIn")?.addEventListener("click",()=>document.getElementById("accountBtn")?.click());
+ history.replaceState({},document.title,location.pathname+location.hash);
+})();
+</script></body></html>
