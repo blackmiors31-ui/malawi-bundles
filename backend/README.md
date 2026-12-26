@@ -16,6 +16,14 @@ The order function:
 ## Important database note
 The connected Supabase project already contains the application's `bundle_catalog`, `bundle_orders`, `payment_transactions`, wallet and related platform tables. The deployed function is aligned with that live schema. The separate example migrations in this repository describe a newer financial foundation and must not be blindly applied to the existing project because they introduce overlapping table designs. Review and reconcile schema changes before applying them.
 
+## Administrator access
+The administrator page now requires Supabase sign-in and an active row in `public.admin_memberships`. No customer can grant themselves an administrator role. After the platform owner has registered and confirmed their own account:
+1. In Supabase SQL Editor, look up the UUID for the exact verified owner email: `select id from auth.users where email = 'YOUR_VERIFIED_EMAIL';`
+2. Verify that the returned account belongs to the platform owner.
+3. Assign the role once: `insert into public.admin_memberships (user_id, role, active) values ('VERIFIED-USER-UUID', 'super_admin', true);`
+4. Sign in at `/admin.html` using that account. The dashboard will only show data allowed by its role.
+Do not share passwords or verification codes, and do not grant super_admin to other accounts.
+
 ## Required before real customer transactions
 1. Configure a verified business SMTP sender in Supabase Auth and test confirmation and password-reset emails.
 2. Publish an accurate TNM/Airtel catalogue only after obtaining authorised supplier access, official product codes, prices and validity information.
