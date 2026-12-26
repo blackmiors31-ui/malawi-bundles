@@ -89,3 +89,10 @@ body{background:var(--bg);color:var(--text)}.topbar{background:#0d0e12;border-co
 .secondary-button{border:1px solid #687080;background:#292e38;color:#fff;border-radius:10px;padding:12px;font-weight:800;cursor:pointer}
 @media(max-width:700px){.main-icon-nav{padding:0 9px;gap:4px;margin:12px auto 20px}.nav-icon{width:45px;height:45px;border-radius:12px;font-size:21px}.nav-icon.nav-tnm{font-size:13px}.nav-icon.nav-airtel{font-size:20px}.main-nav-item{gap:6px}.main-nav-item b{font-size:9px;white-space:normal;line-height:1.2}.services-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-actions{flex-direction:column}}
 @media(max-width:380px){.main-icon-nav{gap:2px;padding:0 5px}.nav-icon{width:40px;height:40px}.main-nav-item b{font-size:8px}}
+
+/* Solid five-colour palette controls */
+.solid-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:18px 0}
+.solid-palette span{min-height:58px;border-radius:10px;display:grid;place-items:center;padding:8px;text-align:center;font-size:12px;font-weight:850}
+.palette-black{background:#000;color:#fff}.palette-charcoal{background:#292c32;color:#fff}.palette-red{background:#ed1c2e;color:#fff}.palette-green{background:#159447;color:#fff}.palette-white{background:#fff;color:#111;border:1px solid #bbb}
+.portal-entry{display:flex;justify-content:center;text-decoration:none;margin-top:14px}
+@media(min-width:500px){.solid-palette{grid-template-columns:repeat(5,minmax(0,1fr))}}
