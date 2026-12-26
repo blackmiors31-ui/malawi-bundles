@@ -1,46 +1,22 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090a0d">
-<title>Admin Dashboard | Malawi Bundles</title>
-<link rel="stylesheet" href="css/admin.css">
-</head>
-<body>
-<div class="layout">
-<aside class="sidebar">
-  <a class="brand" href="index.html"><span class="mark">MB<span>.</span></span><span>MALAWI <b>BUNDLES</b><small>ADMIN CONSOLE</small></span></a>
-  <div class="side-label">WORKSPACE</div>
-  <a class="nav active" href="#overview">▦ <span>Overview</span></a>
-  <a class="nav" href="#customers">♙ <span>Customers</span><b class="nav-count">0</b></a>
-  <a class="nav" href="#orders">▤ <span>Orders</span></a>
-  <a class="nav" href="#catalogue">▣ <span>Bundle catalogue</span></a>
-  <div class="side-label">MANAGEMENT</div>
-  <a class="nav" href="#settings">⚙ <span>Settings</span></a>
-  <div class="sidebar-bottom"><span class="status-dot"></span><span>Backend not connected</span></div>
-</aside>
-<main class="main">
-<header class="top">
- <div><div class="crumb">MALAWI BUNDLES <span>/</span> ADMIN</div><h1>Admin dashboard</h1><p>Manage your customers, orders and bundle catalogue.</p></div>
- <a class="view-site" href="index.html">↗ View website</a>
-</header>
-<section class="alert"><span class="alert-icon">!</span><div><b>Setup required before live management</b><p>This is the dashboard interface preview. Customer accounts and orders are not connected to a secure database yet, so no real customer records are available here. Do not use this page to collect or store customer information.</p></div></section>
-<section class="stats" id="overview">
- <article class="stat"><div class="stat-top"><span>REGISTERED CUSTOMERS</span><i>♙</i></div><strong>—</strong><small>Waiting for secure account system</small></article>
- <article class="stat"><div class="stat-top"><span>ORDERS TODAY</span><i>▤</i></div><strong>—</strong><small>Waiting for order database</small></article>
- <article class="stat"><div class="stat-top"><span>COMPLETED SALES</span><i>✓</i></div><strong>—</strong><small>Payments not connected</small></article>
- <article class="stat"><div class="stat-top"><span>REVENUE</span><i>MWK</i></div><strong>—</strong><small>No live transactions yet</small></article>
-</section>
-<section class="panel" id="customers">
- <div class="panel-head"><div><div class="kicker">CUSTOMER MANAGEMENT</div><h2>Registered customers</h2><p>Search and manage customer accounts once registration is connected.</p></div><button class="export" disabled>↓ Export CSV</button></div>
- <div class="filters"><label class="search">⌕ <input id="search" type="search" placeholder="Search by phone number"></label><select id="status"><option value="all">All statuses</option><option>Active</option><option>Blocked</option></select></div>
- <div class="table-wrap"><table><thead><tr><th>PHONE NUMBER</th><th>JOINED</th><th>ORDERS</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody><tr><td colspan="5" class="empty"><span>♙</span><b>No customer records to show</b><small>Real registered customers will appear here after secure phone OTP registration and database setup.</small></td></tr></tbody></table></div>
-</section>
-<section class="lower-grid">
- <article class="panel" id="orders"><div class="kicker">SALES ACTIVITY</div><h2>Recent orders</h2><div class="empty compact"><span>▤</span><b>No orders yet</b><small>Order history will appear when checkout is connected.</small></div></article>
- <article class="panel" id="catalogue"><div class="kicker">PRODUCTS</div><h2>Bundle catalogue</h2><div class="catalog-row"><span class="network-logo airtel">A</span><div><b>Airtel</b><small>Catalogue needs final verification</small></div><span class="pill pending">Review</span></div><div class="catalog-row"><span class="network-logo tnm">TNM</span><div><b>TNM</b><small>Prices still being verified</small></div><span class="pill pending">Review</span></div></article>
-</section>
-<section class="panel security" id="settings"><div class="kicker">NEXT SETUP STEP</div><h2>Secure your admin access</h2><p>Before real customer data is displayed, the site needs a private admin sign-in, server-side role checks, a protected database, and audit logs. A password placed inside this public website would not be secure.</p><div class="setup-list"><span>01 <b>Secure backend and database</b></span><span>02 <b>Phone number OTP accounts</b></span><span>03 <b>Admin-only access and customer controls</b></span><span>04 <b>Order, payment and delivery records</b></span></div></section>
-<footer>© 2026 Malawi Bundles <span>ADMIN PREVIEW · DARK HIGH-CONTRAST THEME</span></footer>
-</main></div>
-</body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909"><title>Administrator Dashboard | Malawi Bundles</title><link rel="stylesheet" href="css/admin.css"></head>
+<body><div class="admin-layout"><aside class="sidebar"><a class="brand" href="index.html"><span class="brand-mark">MB</span><span>MALAWI <b>BUNDLES</b><small>ADMINISTRATOR CONSOLE</small></span></a><p class="side-label">WORKSPACE</p><a class="side-link active" href="#overview">▦ <span>Overview</span></a><a class="side-link" href="#customers">♙ <span>Customers</span></a><a class="side-link" href="#bundles">▤ <span>Bundles</span></a><a class="side-link" href="#transactions">⇄ <span>Transactions</span></a><a class="side-link" href="#finance">MWK <span>Finance</span></a><p class="side-label">MANAGEMENT</p><a class="side-link" href="#services">▣ <span>Services</span></a><a class="side-link" href="#promotions">✦ <span>Promotions</span></a><a class="side-link" href="#support">♡ <span>Support</span></a><a class="side-link" href="#appearance">⚙ <span>Appearance</span></a><div class="sidebar-bottom"><i></i> Backend not connected</div></aside>
+<main class="main"><header class="page-head"><div><p class="eyebrow">MALAWI BUNDLES / ADMINISTRATION</p><h1>Administrator dashboard</h1><p>Platform overview and website controls.</p></div><a class="btn outline" href="index.html">↗ View customer site</a></header>
+<div class="alert"><b>Preview environment — live administration is not enabled.</b><p>There is no secure database or administrator authentication connected yet. Figures below are intentionally blank; this dashboard does not contain live customer or financial records.</p></div>
+<section id="overview"><div class="section-title"><div><p class="eyebrow">BUSINESS OVERVIEW</p><h2>Platform performance</h2></div><span class="tag">Awaiting database connection</span></div><div class="stats"><article><small>REGISTERED CUSTOMERS</small><strong>—</strong><span>Not connected</span></article><article><small>SUCCESSFUL TRANSACTIONS</small><strong>—</strong><span>Not connected</span></article><article><small>REVENUE (MWK)</small><strong>—</strong><span>Not connected</span></article><article><small>PENDING TRANSACTIONS</small><strong>—</strong><span>Not connected</span></article></div></section>
+<section class="panel" id="customers"><div class="panel-head"><div><p class="eyebrow">CUSTOMER MANAGEMENT</p><h2>Customer accounts</h2><p>Private customer records will be available to authorised roles after backend setup.</p></div><span class="tag">Not connected</span></div><div class="empty">No customer records are available in this preview.</div></section>
+<section class="panel" id="bundles"><div class="panel-head"><div><p class="eyebrow">CATALOGUE MANAGEMENT</p><h2>TNM and Airtel bundles</h2><p>Official names, prices, validity and availability must come from an authorised supplier feed.</p></div><span class="tag">Supplier API required</span></div><div class="network-list"><div><b class="red-square">A</b><span><strong>Airtel Malawi</strong><small>Awaiting verified catalogue integration</small></span></div><div><b class="green-square">T</b><span><strong>TNM</strong><small>Awaiting verified catalogue integration</small></span></div></div></section>
+<section class="panel" id="transactions"><div class="panel-head"><div><p class="eyebrow">OPERATIONS</p><h2>Transactions and payments</h2><p>Payment verification, delivery, refunds and reconciliation.</p></div><span class="tag">Provider integration required</span></div><div class="empty">No live payment or delivery records are connected.</div></section>
+<section class="panel" id="finance"><div class="panel-head"><div><p class="eyebrow">FINANCIAL MANAGEMENT</p><h2>Revenue, costs and reconciliation</h2><p>Financial totals will be calculated from verified, auditable transactions.</p></div></div><div class="empty">No financial figures are shown until verified transaction data is connected.</div></section>
+<section class="panel" id="services"><div class="panel-head"><div><p class="eyebrow">SERVICE CONTROL</p><h2>Wallets, transfers, billers, merchants and agents</h2></div></div><div class="service-status"><span>Digital wallets <b>Backend required</b></span><span>Money transfers <b>Provider approval required</b></span><span>Bill payments <b>Biller API required</b></span><span>Merchant and QR <b>Merchant integration required</b></span><span>Agent network <b>Verification workflow required</b></span></div></section>
+<section class="panel" id="promotions"><div class="panel-head"><div><p class="eyebrow">MARKETING</p><h2>Promotions and advertising</h2><p>Campaign management interface is planned for a later phase.</p></div></div><div class="empty">No campaigns are active in this preview.</div></section>
+<section class="panel" id="support"><div class="panel-head"><div><p class="eyebrow">CUSTOMER CARE</p><h2>Support requests</h2></div></div><div class="empty">Support ticket database is not connected.</div></section>
+<section class="panel appearance" id="appearance"><div class="panel-head"><div><p class="eyebrow">WEBSITE SETTINGS / DESIGN SYSTEM</p><h2>Five-colour intensity controls</h2><p>Adjust each colour independently. Changes preview immediately and can be saved in this browser.</p></div><button class="btn outline" id="resetColours">Reset to default</button></div><div class="colour-controls" id="colourControls">
+<label class="colour-row" data-colour="black"><span class="colour-chip chip-black"></span><span class="colour-name">Strong Black</span><input type="range" min="0" max="100" value="100"><output>100%</output></label>
+<label class="colour-row" data-colour="charcoal"><span class="colour-chip chip-charcoal"></span><span class="colour-name">Dark Charcoal</span><input type="range" min="0" max="100" value="100"><output>100%</output></label>
+<label class="colour-row" data-colour="red"><span class="colour-chip chip-red"></span><span class="colour-name">Bright Strong Red</span><input type="range" min="0" max="100" value="100"><output>100%</output></label>
+<label class="colour-row" data-colour="green"><span class="colour-chip chip-green"></span><span class="colour-name">Strong Green</span><input type="range" min="0" max="100" value="100"><output>100%</output></label>
+<label class="colour-row" data-colour="white"><span class="colour-chip chip-white"></span><span class="colour-name">Solid White</span><input type="range" min="0" max="100" value="100"><output>100%</output></label></div>
+<div class="preview-box"><div class="preview-heading"><span class="preview-logo">MB</span><b>Live colour preview</b><span class="preview-badge">Preview</span></div><div class="preview-cards"><div class="preview-card"><small>CHARCOAL PANEL</small><b>Dashboard card</b><p>Readable white text</p></div><button class="preview-red">Red action</button><button class="preview-green">Green success</button></div></div><div class="save-row"><span id="saveStatus">Changes are previewed locally. Save to keep them in this browser.</span><button class="btn red" id="saveColours">Save colour settings</button></div></section>
+<section class="panel"><div class="panel-head"><div><p class="eyebrow">SECURITY FOUNDATION</p><h2>Before live operations</h2></div></div><ul class="security-list"><li>Server-side administrator sign-in and role-based permissions</li><li>Two-factor authentication and administrator audit logs</li><li>Secure database, encrypted secrets and backups</li><li>Payment-provider verification and idempotent transaction processing</li><li>Malawi regulatory review and commercial provider agreements</li></ul></section>
+<footer><span>© 2026 Malawi Bundles</span><span>Administrator interface preview · no live records</span></footer></main></div><script src="js/theme.js"></script><script src="js/admin.js"></script></body></html>
