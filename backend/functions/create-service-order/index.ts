@@ -50,10 +50,10 @@ Deno.serve(async (request: Request) => {
   try { input = await request.json(); } catch { return reply(400, { error: "A valid JSON body is required." }, request); }
 
   const bundleId = typeof input.bundle_id === "string" ? input.bundle_id : "";
-  const recipientRaw = typeof input.recipient_msisdn === "string" ? input.recipient_msisdn.replace(/[\\s()-]/g, "") : "";
+  const recipientRaw = typeof input.recipient_msisdn === "string" ? input.recipient_msisdn.replace(/[\s()-]/g, "") : "";
   const idempotencyKey = typeof input.idempotency_key === "string" ? input.idempotency_key : "";
   if (!/^[0-9a-f-]{36}$/i.test(bundleId)) return reply(400, { error: "A valid bundle is required." }, request);
-  if (!/^(?:\\+?265)?0?[789][0-9]{8}$/.test(recipientRaw)) return reply(400, { error: "Enter a valid Malawi mobile number." }, request);
+  if (!/^(?:\+?265)?0?[789][0-9]{8}$/.test(recipientRaw)) return reply(400, { error: "Enter a valid Malawi mobile number." }, request);
   if (!/^[A-Za-z0-9_-]{16,80}$/.test(idempotencyKey)) return reply(400, { error: "A valid idempotency key is required." }, request);
 
   const recipient = recipientRaw.startsWith("+265") ? recipientRaw :
