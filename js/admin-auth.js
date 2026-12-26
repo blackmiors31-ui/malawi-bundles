@@ -128,28 +128,67 @@
   }
   async function loadAdvertisingOrders(client,role){
     const host=document.getElementById("advertisingOrdersTable");if(!host)return;
-    if(!["super_admin","marketing_admin"].includes(role)){host.innerHTML='<div class="empty">Advertising applications are restricted to marketing administrators.</div>';return;}
-    const result=await client.from("advertising_orders").select("id,business_name,contact_email,contact_phone,payment_method,status,starts_at,ends_at,created_at,advertising_packages(name,price_mwk,duration_days)").order("created_at",{ascending:false}).limit(100);
+    const canFinance=["super_admin","finance_admin"].includes(role);
+    const canMarketing=["super_admin","marketing_admin"].includes(role);
+    if(!canFinance&&!canMarketing){host.innerHTML='<div class="empty">Advertising applications are restricted to authorised staff.</div>';return;}
+    const result=await client.from("advertising_orders")
+      .select("id,business_name,contact_email,contact_phone,payment_method,payment_reference,payment_verified_at,creative_url,creative_path,status,starts_at,ends_at,created_at,advertising_packages(name,price_mwk,duration_days)")
+      .order("created_at",{ascending:false}).limit(100);
     if(result.error){host.textContent="Could not load advertising applications: "+result.error.message;return;}
     const data=result.data||[];
     if(!data.length){host.innerHTML='<div class="empty">No advertising applications have been submitted yet.</div>';return;}
+    const prepared=await Promise.all(data.map(async x=>{
+      let preview=x.creative_url||"";
+      if(x.creative_path){
+        const signed=await client.storage.from("ad-creatives-review").createSignedUrl(x.creative_path,3600);
+        if(!signed.error)preview=signed.data?.signedUrl||preview;
+      }
+      return {...x,preview};
+    }));
     const statuses=["pending","awaiting_payment","paid","approved","running","completed","rejected","cancelled"];
-    host.innerHTML='<table class="admin-data-table"><thead><tr><th>Business / contact</th><th>Package</th><th>Payment</th><th>Status</th><th>Campaign controls</th></tr></thead><tbody>'+data.map(x=>{
+    const dateVal=v=>v?new Date(v).toISOString().slice(0,16):"";
+    host.innerHTML='<table class="admin-data-table"><thead><tr><th>Business / contact</th><th>Banner</th><th>Package</th><th>Payment</th><th>Status</th><th>Staff actions</th></tr></thead><tbody>'+prepared.map(x=>{
       const pkg=x.advertising_packages||{};
-      const dateVal=v=>v?new Date(v).toISOString().slice(0,16):"";
-      return '<tr><td><b>'+esc(x.business_name)+'</b><br>'+esc(x.contact_email||"No email")+'<br>'+esc(x.contact_phone||"No phone")+'<br><small>'+esc(when(x.created_at))+'</small></td><td>'+esc(pkg.name||"Package")+'<br>'+esc(mwk(pkg.price_mwk))+' / '+esc(pkg.duration_days||"—")+' days</td><td>'+esc(x.payment_method||"Not selected")+'</td><td><span class="admin-status">'+esc(x.status)+'</span></td><td><div style="display:grid;gap:7px;min-width:220px"><select data-status="'+esc(x.id)+'">'+statuses.map(s=>'<option value="'+s+'" '+(x.status===s?"selected":"")+'>'+s.replaceAll("_"," ")+'</option>').join("")+'</select><div style="display:flex;gap:6px"><label>Start<input style="width:100%" type="datetime-local" data-start="'+esc(x.id)+'" value="'+dateVal(x.starts_at)+'"></label><label>End<input style="width:100%" type="datetime-local" data-end="'+esc(x.id)+'" value="'+dateVal(x.ends_at)+'"></label></div><button type="button" data-save-ad="'+esc(x.id)+'">Save campaign update</button><small data-ad-msg="'+esc(x.id)+'"></small></div></td></tr>';
-    }).join("")+'</tbody></table>';
+      let actions="";
+      if(canFinance){
+        actions+=x.payment_verified_at
+          ? '<div><b>Verified</b><br><small>'+esc(when(x.payment_verified_at))+'</small><br><small>Ref: '+esc(x.payment_reference||"—")+'</small></div>'
+          : '<div style="display:grid;gap:6px"><label>Receipt / transaction reference<input type="text" maxlength="120" data-payment-ref="'+esc(x.id)+'" placeholder="Enter receipt reference"></label><button type="button" data-verify-ad="'+esc(x.id)+'">Verify payment</button><small data-payment-msg="'+esc(x.id)+'"></small></div>';
+      }
+      if(canMarketing){
+        actions+='<div style="display:grid;gap:7px;min-width:220px"><label>Campaign status<select data-status="'+esc(x.id)+'">'+statuses.map(s=>'<option value="'+s+'" '+(x.status===s?"selected":"")+' '+(s==="paid"?"disabled":"")+'>'+s.replaceAll("_"," ")+'</option>').join("")+'</select></label><div style="display:flex;gap:6px"><label>Start<input style="width:100%" type="datetime-local" data-start="'+esc(x.id)+'" value="'+dateVal(x.starts_at)+'"></label><label>End<input style="width:100%" type="datetime-local" data-end="'+esc(x.id)+'" value="'+dateVal(x.ends_at)+'"></label></div><button type="button" data-save-ad="'+esc(x.id)+'">Save campaign update</button><small data-ad-msg="'+esc(x.id)+'"></small></div>';
+      }
+      return '<tr><td><b>'+esc(x.business_name)+'</b><br>'+esc(x.contact_email||"No email")+'<br>'+esc(x.contact_phone||"No phone")+'<br><small>'+esc(when(x.created_at))+'</small></td><td>'+(x.preview?'<a href="'+esc(x.preview)+'" target="_blank" rel="noopener noreferrer">View banner creative</a>':'Not uploaded')+'</td><td>'+esc(pkg.name||"Package")+'<br>'+esc(mwk(pkg.price_mwk))+' / '+esc(pkg.duration_days||"—")+' days</td><td>'+esc(x.payment_method||"Not selected")+'</td><td><span class="admin-status">'+esc(x.status)+'</span></td><td><div style="display:grid;gap:12px">'+actions+'</div></td></tr>';
+    }).join("")+'</tbody></table><p class="admin-data-muted" style="margin-top:10px">Finance staff verify the actual receipt first. Marketing staff can approve or schedule a campaign only after payment is verified.</p>';
+    host.querySelectorAll("[data-verify-ad]").forEach(button=>button.addEventListener("click",async()=>{
+      const id=button.dataset.verifyAd;
+      const msg=host.querySelector('[data-payment-msg="'+id+'"]');
+      const reference=host.querySelector('[data-payment-ref="'+id+'"]').value.trim();
+      if(reference.length<3){msg.textContent="Enter the receipt or transaction reference.";return;}
+      button.disabled=true;msg.textContent="Verifying…";
+      try{
+        const saved=await client.rpc("manage_advertising_order",{p_order_id:id,p_action:"verify_payment",p_payment_reference:reference});
+        if(saved.error)throw saved.error;
+        await loadAdvertisingOrders(client,role);
+      }catch(e){msg.textContent=e.message||"Payment verification failed.";}
+      finally{button.disabled=false;}
+    }));
     host.querySelectorAll("[data-save-ad]").forEach(button=>button.addEventListener("click",async()=>{
       const id=button.dataset.saveAd,msg=host.querySelector('[data-ad-msg="'+id+'"]');
-      const status=host.querySelector('[data-status="'+id+'"]').value,start=host.querySelector('[data-start="'+id+'"]').value,end=host.querySelector('[data-end="'+id+'"]').value;
+      const status=host.querySelector('[data-status="'+id+'"]').value;
+      const start=host.querySelector('[data-start="'+id+'"]').value;
+      const end=host.querySelector('[data-end="'+id+'"]').value;
       if(start&&end&&new Date(end)<=new Date(start)){msg.textContent="End must be after start.";return;}
       button.disabled=true;msg.textContent="Saving…";
       try{
-        const update={status,starts_at:start?new Date(start).toISOString():null,ends_at:end?new Date(end).toISOString():null};
-        const saved=await client.from("advertising_orders").update(update).eq("id",id).select("id").maybeSingle();
-        if(saved.error)throw saved.error;if(!saved.data)throw Error("No row updated. Check administrator permissions.");
+        const saved=await client.rpc("manage_advertising_order",{
+          p_order_id:id,p_action:"campaign_update",p_status:status,
+          p_starts_at:start?new Date(start).toISOString():null,
+          p_ends_at:end?new Date(end).toISOString():null
+        });
+        if(saved.error)throw saved.error;
         await loadAdvertisingOrders(client,role);
-      }catch(e){msg.textContent=e.message||"Update failed.";}
+      }catch(e){msg.textContent=e.message||"Campaign update failed.";}
       finally{button.disabled=false;}
     }));
   }
