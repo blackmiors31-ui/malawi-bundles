@@ -73,7 +73,7 @@ async function handleAccountSubmit(event) {
   const values = new FormData(form);
   const email = String(values.get('email') || '').trim().toLowerCase();
   const password = String(values.get('password') || '');
-  const isSignup = !!form.querySelector('[name="display_name"]');
+  const isSignup = !form.querySelector('#nameField').hidden;
   const submit = form.querySelector('button[type="submit"]');
   submit.disabled = true;
   submit.textContent = 'Please wait…';
