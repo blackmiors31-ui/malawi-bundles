@@ -1,21 +1,32 @@
 # Malawi Bundles
 
-Responsive digital-services platform interface for Malawi.
+Responsive digital-services platform for Malawi.
 
-## Current status
-- Customer homepage and administrator dashboard preview are published on GitHub Pages.
-- Supabase project `malawi-bundles-db` provides the PostgreSQL database and Supabase Auth.
-- Customer email/password sign-in, account creation, password-reset UI and sign-out are wired to Supabase Auth using a public publishable key only.
-- Customer profiles are stored in `public.profiles` with row-level security: authenticated users can access only their own profile.
-- New registrations require email confirmation; a verified business SMTP provider has not yet been configured, so public email delivery is not ready.
-- Administrator console remains a static preview. Admin sign-in, roles, customer records and financial reporting are not live.
+## Live preview
+- Customer website: https://blackmiors31-ui.github.io/malawi-bundles/
+- Administrator interface preview: https://blackmiors31-ui.github.io/malawi-bundles/admin.html
 
-## Important limitations
-No TNM/Airtel supplier API, bundle ordering, payment provider, wallet ledger, money transfer, bill payment, SMS delivery, merchant QR, agent network or live advertising service is connected. Do not enter real financial or sensitive personal information into the preview. No prices, balances, payment confirmations or bundle delivery statuses are fabricated.
+## Repository status
+The repository contains the customer-facing interface, appearance controls, Supabase customer authentication wiring, and an initial PostgreSQL schema plus a server-side unpaid order-draft function.
 
-Regulated financial services must remain disabled until applicable Malawi regulatory approvals, provider agreements, security review, reconciliation and operational controls are complete.
+### Implemented in source
+- Responsive customer landing page and administrator interface preview.
+- Black, charcoal, red, green and white design system.
+- Independent 0–100% appearance intensity controls with local preview/save.
+- Supabase Auth email/password sign-in, registration and password-reset UI.
+- Database foundation for service catalogue, orders, payment events and wallet ledger.
+- Read-only admin role foundation and a server-side function that can create an unpaid order draft from an active catalogue item.
 
-## Links
-- Customer preview: https://blackmiors31-ui.github.io/malawi-bundles/
-- Administrator preview: https://blackmiors31-ui.github.io/malawi-bundles/admin.html
-- Source repository: https://github.com/blackmiors31-ui/malawi-bundles
+### Not yet live
+- The new SQL migrations have to be applied to the Supabase project and the Edge Function deployed.
+- Verified business SMTP is not configured, so reliable public registration email delivery is not ready.
+- The administrator dashboard is a visual preview; secure admin sign-in, staff onboarding and live data views are not finished.
+- No authorised TNM/Airtel bundle supplier or fulfilment API is connected.
+- No Airtel Money, TNM Mpamba or bank payment API is connected.
+- No money movement, deposits, withdrawals, wallet funding, transfers, bill payments, merchant QR, agent network, SMS delivery or live advertising is enabled.
+- No production hosting/domain or full security/compliance sign-off has been completed.
+
+Do not enter real financial or sensitive personal information into the preview. Do not activate financial services until provider agreements, applicable Malawi regulatory approvals, secure backend controls, reconciliation and independent security testing are complete.
+
+## Backend setup
+See [backend/README.md](backend/README.md) for migration and Edge Function deployment instructions.

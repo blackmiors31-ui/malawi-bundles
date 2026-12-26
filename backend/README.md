@@ -1,9 +1,33 @@
-# Backend and account service
+# Backend implementation
 
-Malawi Bundles now uses Supabase Auth for customer email/password authentication and a PostgreSQL `public.profiles` table for non-secret profile data. The browser uses only the Supabase publishable key. Passwords are handled by Supabase Auth and are not stored in `public.profiles`.
+## Current foundation
+- Supabase Auth is used for customer email/password authentication.
+- Migration `migrations/001_financial_foundation.sql` creates service catalogue, orders, payment event, wallet and ledger tables with row-level security.
+- Migration `migrations/002_admin_roles.sql` adds a role registry and read-only operational visibility for authorised staff.
+- Edge Function `functions/create-service-order/index.ts` creates an authenticated, unpaid order draft from an active catalogue item. It does not charge money or trigger network fulfilment.
 
-The project database has row-level security enabled on `public.profiles`; each authenticated customer can read and update only their own profile. A database trigger creates a profile row when an Auth user is created.
+## Apply migrations
+In the Supabase Dashboard for the project, open SQL Editor and run the migration files in numeric order:
+1. `migrations/001_financial_foundation.sql`
+2. `migrations/002_admin_roles.sql`
 
-The earlier FastAPI custom-password scaffold has been retired to avoid maintaining two authentication systems. Future privileged operations should be implemented as authenticated Supabase Edge Functions or a separately hosted backend, never with a service-role key in the browser.
+Do not apply against a production database without reviewing the SQL and taking a backup first.
 
-Email confirmation remains required. The default Supabase email sender is not suitable for a public launch; configure a verified business SMTP provider and test confirmation and password-reset delivery before accepting real customers. Do not enable wallets, payments, transfers, or bundle delivery until approved provider integrations, regulatory review, audit controls and security testing are complete.
+## Deploy the Edge Function
+Install the Supabase CLI and link the project, then deploy:
+```sh
+supabase link --project-ref tjiupqrgewhxihksfilv
+supabase functions deploy create-service-order
+```
+The function uses the platform-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` secrets at runtime. Never add the service-role key to browser code, Git, or client-visible configuration. Set `ALLOWED_ORIGIN` to the exact production website origin before launch.
+
+## Admin bootstrap
+After a verified administrator has registered and confirmed their email, obtain that user's UUID from Supabase Auth and run the commented bootstrap statement at the end of migration 002 with the exact UUID. Do not make every registered user an administrator.
+
+## Still required before live services
+- Configure verified business SMTP and test registration, confirmation and password reset.
+- Set up the first verified administrator and implement an authenticated admin application.
+- Obtain authorised TNM/Airtel reseller API access, product catalogue, pricing, order and fulfilment credentials.
+- Obtain Airtel Money, TNM Mpamba and/or bank merchant API agreements and credentials; implement signed callbacks, reconciliation and refunds.
+- Obtain applicable Malawi legal and regulatory approvals before enabling wallets, deposits, withdrawals, transfers or holding customer funds.
+- Complete threat modelling, penetration testing, backup/restore tests and production monitoring.
