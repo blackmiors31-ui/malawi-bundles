@@ -35,4 +35,4 @@ Payment confirmation and bundle delivery are separate checks. If payment succeed
 Never store plaintext passwords or mobile-money PINs. Never expose service-role keys or provider secrets in browser code. Require administrator MFA, server-side validation, idempotency, rate limits and audit logs. Wallet ledger entries must be append-only and server-written. Reconcile platform records against provider statements. Complete privacy notice, terms, refund policy, retention and incident response before launch.
 
 ## Deployment status
-This work remains on feature/platform-foundation. It has not been merged to main, deployed or published. Review and test first; later publication requires the user's explicit approval.
+The secure admin page is admin-secure.html; the original admin.html visual preview has been retained. This work remains on feature/platform-foundation. It has not been merged to main, deployed or published. Review and test first; later publication requires the user's explicit approval.
