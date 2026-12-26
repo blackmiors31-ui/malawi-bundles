@@ -265,6 +265,30 @@ async function openAccount() {
   if (user) await renderCustomerDashboard(); else renderAccountForm();
   if (!dialog.open) dialog.showModal();
 }
+async function renderNotificationFeed() {
+  const host = document.querySelector("#notifications .empty-state");
+  if (!host) return;
+  if (!ready) { host.textContent = "Connecting to your notification centre…"; return; }
+  if (!user) {
+    host.innerHTML = '<span>Sign in to view your private account and campaign updates.</span> <button class="account-inline-btn" type="button" id="notificationSignIn">Sign in</button>';
+    host.querySelector("#notificationSignIn")?.addEventListener("click", openAccount);
+    return;
+  }
+  host.textContent = "Loading your notifications…";
+  const result = await db.from("customer_notifications")
+    .select("id,title,body,category,read_at,created_at")
+    .eq("user_id", user.id).order("created_at", {ascending:false}).limit(8);
+  if (result.error) { host.textContent = "Your notifications could not be loaded. Open your dashboard to try again."; return; }
+  const items = result.data || [];
+  if (!items.length) { host.textContent = "No notifications yet. New order and advertising updates will appear here."; return; }
+  host.classList.remove("empty-state");
+  host.innerHTML = '<div class="notification-feed">' + items.map(item =>
+    '<article class="notification-item"><div><b>' + esc(item.title) + '</b><p>' + esc(item.body) +
+    '</p><small>' + esc(dateText(item.created_at)) + ' · ' + (item.read_at ? 'Read' : 'Unread') +
+    '</small></div></article>'
+  ).join("") + '</div><button type="button" class="account-inline-btn" id="openNotificationDashboard">Open full notification centre</button>';
+  host.querySelector("#openNotificationDashboard")?.addEventListener("click", openAccount);
+}
 async function initialise() {
   document.getElementById("adBookingForm")?.addEventListener("submit", submitAdvertisingApplication);
   const stylesheet = document.createElement("link");
@@ -276,9 +300,9 @@ async function initialise() {
   });
   const session = await db.auth.getSession();
   user = session.data.session?.user || null;
-  ready = true; updateAccountButtons();
+  ready = true; updateAccountButtons(); await renderNotificationFeed();
   db.auth.onAuthStateChange((_event, nextSession) => {
-    user = nextSession?.user || null; updateAccountButtons();
+    user = nextSession?.user || null; updateAccountButtons(); renderNotificationFeed().catch(error => console.error("Notification feed failed:", error));
   });
 }
 ["accountBtn", "accountBtn2"].forEach(id => {
