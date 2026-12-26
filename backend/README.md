@@ -1,33 +1,27 @@
-# Backend implementation
+# Malawi Bundles backend
 
-## Current foundation
+## Connected services
+- Supabase project: `tjiupqrgewhxihksfilv` (EU Central).
 - Supabase Auth is used for customer email/password authentication.
-- Migration `migrations/001_financial_foundation.sql` creates service catalogue, orders, payment event, wallet and ledger tables with row-level security.
-- Migration `migrations/002_admin_roles.sql` adds a role registry and read-only operational visibility for authorised staff.
-- Edge Function `functions/create-service-order/index.ts` creates an authenticated, unpaid order draft from an active catalogue item. It does not charge money or trigger network fulfilment.
+- The deployed `create-service-order` Edge Function requires a valid customer JWT and creates an unpaid row in `public.bundle_orders` from an active `public.bundle_catalog` item.
+- Railway serves the customer website from the connected GitHub repository.
 
-## Apply migrations
-In the Supabase Dashboard for the project, open SQL Editor and run the migration files in numeric order:
-1. `migrations/001_financial_foundation.sql`
-2. `migrations/002_admin_roles.sql`
+## Order API safety
+The order function:
+- validates the signed-in user, Malawi mobile number, active catalogue item and idempotency key;
+- creates only an `awaiting_payment` order draft;
+- never charges a customer, sends money or triggers TNM/Airtel fulfilment;
+- uses server-side Supabase credentials only and allows the approved GitHub Pages and Railway website origins.
 
-Do not apply against a production database without reviewing the SQL and taking a backup first.
+## Important database note
+The connected Supabase project already contains the application's `bundle_catalog`, `bundle_orders`, `payment_transactions`, wallet and related platform tables. The deployed function is aligned with that live schema. The separate example migrations in this repository describe a newer financial foundation and must not be blindly applied to the existing project because they introduce overlapping table designs. Review and reconcile schema changes before applying them.
 
-## Deploy the Edge Function
-Install the Supabase CLI and link the project, then deploy:
-```sh
-supabase link --project-ref tjiupqrgewhxihksfilv
-supabase functions deploy create-service-order
-```
-The function uses the platform-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` secrets at runtime. Never add the service-role key to browser code, Git, or client-visible configuration. Set `ALLOWED_ORIGIN` to the exact production website origin before launch.
+## Required before real customer transactions
+1. Configure a verified business SMTP sender in Supabase Auth and test confirmation and password-reset emails.
+2. Publish an accurate TNM/Airtel catalogue only after obtaining authorised supplier access, official product codes, prices and validity information.
+3. Obtain Airtel Money, TNM Mpamba and/or bank merchant agreements and credentials. Implement signed payment callbacks, idempotency, reconciliation, refunds and fraud controls.
+4. Complete the authenticated admin application, verified staff onboarding and audit logging. Do not promote ordinary customer accounts to admin.
+5. Obtain applicable Malawi legal and regulatory approvals before enabling wallets, deposits, withdrawals, transfers or holding customer funds.
+6. Complete threat modelling, independent penetration testing, backup/restore testing and production monitoring.
 
-## Admin bootstrap
-After a verified administrator has registered and confirmed their email, obtain that user's UUID from Supabase Auth and run the commented bootstrap statement at the end of migration 002 with the exact UUID. Do not make every registered user an administrator.
-
-## Still required before live services
-- Configure verified business SMTP and test registration, confirmation and password reset.
-- Set up the first verified administrator and implement an authenticated admin application.
-- Obtain authorised TNM/Airtel reseller API access, product catalogue, pricing, order and fulfilment credentials.
-- Obtain Airtel Money, TNM Mpamba and/or bank merchant API agreements and credentials; implement signed callbacks, reconciliation and refunds.
-- Obtain applicable Malawi legal and regulatory approvals before enabling wallets, deposits, withdrawals, transfers or holding customer funds.
-- Complete threat modelling, penetration testing, backup/restore tests and production monitoring.
+Never add a Supabase service-role/secret key or provider credentials to browser code, Git or chat. Store backend credentials only in the relevant provider's secret manager.
