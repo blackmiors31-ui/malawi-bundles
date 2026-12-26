@@ -217,6 +217,43 @@ async function renderCustomerDashboard() {
     dialog.querySelector("#retryDashboard").addEventListener("click", renderCustomerDashboard);
   }
 }
+async function submitAdvertisingApplication(event){
+  event.preventDefault();
+  const form=event.currentTarget,status=document.getElementById("adBookingStatus"),button=document.getElementById("submitAdBooking");
+  const say=(message,kind="info")=>{status.textContent=message;status.dataset.kind=kind;};
+  if(!db||!ready){say("The secure service is still connecting. Please try again shortly.","error");return;}
+  if(!user){say("Please sign in or create a customer account before submitting your banner.","error");await openAccount();return;}
+  const values=new FormData(form),file=values.get("creative");
+  const businessName=String(values.get("business_name")||"").trim();
+  const email=String(values.get("contact_email")||"").trim();
+  const phone=String(values.get("contact_phone")||"").trim();
+  const payment=String(values.get("payment_method")||"");
+  if(!businessName||!email||!phone||!file||!file.size){say("Complete all fields and select a banner image.","error");return;}
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){say("Use a JPG, PNG or WebP image.","error");return;}
+  if(file.size>5*1024*1024){say("Banner image must be 5 MB or smaller.","error");return;}
+  button.disabled=true;button.textContent="Submitting…";
+  let uploadedPath=null;
+  try{
+    const packageResult=await db.from("advertising_packages").select("id,name,price_mwk,duration_days").eq("active",true).eq("name","Standard").eq("duration_days",7).eq("price_mwk",50000).limit(1).maybeSingle();
+    if(packageResult.error)throw packageResult.error;
+    if(!packageResult.data)throw Error("The Standard advertising package is not currently available.");
+    const extension=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
+    uploadedPath=user.id+"/"+crypto.randomUUID()+"."+extension;
+    const upload=await db.storage.from("ad-creatives").upload(uploadedPath,file,{contentType:file.type,upsert:false});
+    if(upload.error)throw upload.error;
+    const creativeUrl=db.storage.from("ad-creatives").getPublicUrl(uploadedPath).data.publicUrl;
+    const order=await db.from("advertising_orders").insert({
+      user_id:user.id,package_id:packageResult.data.id,business_name:businessName,
+      contact_email:email,contact_phone:phone,creative_url:creativeUrl,payment_method:payment,status:"pending"
+    }).select("id").single();
+    if(order.error)throw order.error;
+    form.reset();
+    say("Application submitted successfully. Reference: "+order.data.id+". Your banner is awaiting review. Payment is not yet confirmed.","success");
+  }catch(error){
+    if(uploadedPath)await db.storage.from("ad-creatives").remove([uploadedPath]);
+    say(error.message||"We could not submit your application. Please try again.","error");
+  }finally{button.disabled=false;button.textContent="Submit banner application";}
+}
 async function openAccount() {
   if (!dialog) return;
   if (!ready) {
@@ -229,6 +266,7 @@ async function openAccount() {
   if (!dialog.open) dialog.showModal();
 }
 async function initialise() {
+  document.getElementById("adBookingForm")?.addEventListener("submit", submitAdvertisingApplication);
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet"; stylesheet.href = "css/account.css";
   document.head.appendChild(stylesheet);
