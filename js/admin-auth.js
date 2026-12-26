@@ -38,7 +38,8 @@
     if(heading){const badge=document.createElement("span");badge.className="admin-role-label";badge.textContent=labelRole(role);heading.appendChild(badge);}
     const head=document.querySelector(".page-head");
     if(head){const btn=document.createElement("button");btn.className="admin-signout";btn.textContent="Sign out";btn.addEventListener("click",async()=>{await client.auth.signOut();location.reload();});head.appendChild(btn);}
-    await refreshCounts(client,role);\n    initCatalogueDraftForm(client,role);
+    await refreshCounts(client,role);
+    initCatalogueDraftForm(client,role);
   }
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const when=v=>v?new Date(v).toLocaleString("en-MW",{dateStyle:"medium",timeStyle:"short"}):"—";
