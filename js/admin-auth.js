@@ -42,6 +42,7 @@
     await refreshCounts(client,role);
     initCatalogueDraftForm(client,role);
     initCatalogueCsvImport(client,role);
+    await loadAdvertisingOrders(client,role);
   }
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const when=v=>v?new Date(v).toLocaleString("en-MW",{dateStyle:"medium",timeStyle:"short"}):"—";
@@ -124,6 +125,33 @@
       }catch(e){status.textContent=e.message||"CSV import failed.";}
       finally{button.disabled=false;button.textContent="Import CSV drafts";}
     });
+  }
+  async function loadAdvertisingOrders(client,role){
+    const host=document.getElementById("advertisingOrdersTable");if(!host)return;
+    if(!["super_admin","marketing_admin"].includes(role)){host.innerHTML='<div class="empty">Advertising applications are restricted to marketing administrators.</div>';return;}
+    const result=await client.from("advertising_orders").select("id,business_name,contact_email,contact_phone,payment_method,status,starts_at,ends_at,created_at,advertising_packages(name,price_mwk,duration_days)").order("created_at",{ascending:false}).limit(100);
+    if(result.error){host.textContent="Could not load advertising applications: "+result.error.message;return;}
+    const data=result.data||[];
+    if(!data.length){host.innerHTML='<div class="empty">No advertising applications have been submitted yet.</div>';return;}
+    const statuses=["pending","awaiting_payment","paid","approved","running","completed","rejected","cancelled"];
+    host.innerHTML='<table class="admin-data-table"><thead><tr><th>Business / contact</th><th>Package</th><th>Payment</th><th>Status</th><th>Campaign controls</th></tr></thead><tbody>'+data.map(x=>{
+      const pkg=x.advertising_packages||{};
+      const dateVal=v=>v?new Date(v).toISOString().slice(0,16):"";
+      return '<tr><td><b>'+esc(x.business_name)+'</b><br>'+esc(x.contact_email||"No email")+'<br>'+esc(x.contact_phone||"No phone")+'<br><small>'+esc(when(x.created_at))+'</small></td><td>'+esc(pkg.name||"Package")+'<br>'+esc(mwk(pkg.price_mwk))+' / '+esc(pkg.duration_days||"—")+' days</td><td>'+esc(x.payment_method||"Not selected")+'</td><td><span class="admin-status">'+esc(x.status)+'</span></td><td><div style="display:grid;gap:7px;min-width:220px"><select data-status="'+esc(x.id)+'">'+statuses.map(s=>'<option value="'+s+'" '+(x.status===s?"selected":"")+'>'+s.replaceAll("_"," ")+'</option>').join("")+'</select><div style="display:flex;gap:6px"><label>Start<input style="width:100%" type="datetime-local" data-start="'+esc(x.id)+'" value="'+dateVal(x.starts_at)+'"></label><label>End<input style="width:100%" type="datetime-local" data-end="'+esc(x.id)+'" value="'+dateVal(x.ends_at)+'"></label></div><button type="button" data-save-ad="'+esc(x.id)+'">Save campaign update</button><small data-ad-msg="'+esc(x.id)+'"></small></div></td></tr>';
+    }).join("")+'</tbody></table>';
+    host.querySelectorAll("[data-save-ad]").forEach(button=>button.addEventListener("click",async()=>{
+      const id=button.dataset.saveAd,msg=host.querySelector('[data-ad-msg="'+id+'"]');
+      const status=host.querySelector('[data-status="'+id+'"]').value,start=host.querySelector('[data-start="'+id+'"]').value,end=host.querySelector('[data-end="'+id+'"]').value;
+      if(start&&end&&new Date(end)<=new Date(start)){msg.textContent="End must be after start.";return;}
+      button.disabled=true;msg.textContent="Saving…";
+      try{
+        const update={status,starts_at:start?new Date(start).toISOString():null,ends_at:end?new Date(end).toISOString():null};
+        const saved=await client.from("advertising_orders").update(update).eq("id",id).select("id").maybeSingle();
+        if(saved.error)throw saved.error;if(!saved.data)throw Error("No row updated. Check administrator permissions.");
+        await loadAdvertisingOrders(client,role);
+      }catch(e){msg.textContent=e.message||"Update failed.";}
+      finally{button.disabled=false;}
+    }));
   }
   function initCatalogueDraftForm(client,role){
     const editor=document.getElementById("catalogueEditor");
