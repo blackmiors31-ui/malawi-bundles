@@ -23,27 +23,6 @@ $("#mainAirtel").addEventListener("click",()=>{document.querySelector('[data-net
 $("#mainSettings").addEventListener("click",()=>$("#settingsDialog").showModal());
 $("#mainAllServices").addEventListener("click",()=>$("#allServices").scrollIntoView({behavior:"smooth"}));
 
-// Five independent opacity controls (0% transparent, 100% fully solid)
-const colourDefaults={black:100,charcoal:100,red:100,green:100,white:100};
-const colourKeys=Object.keys(colourDefaults);
-function applyColourOpacity(key,value){
-  const amount=Math.max(0,Math.min(100,Number(value)));
-  document.documentElement.style.setProperty("--"+key+"-opacity",String(amount/100));
-  const output=$("#"+key+"Value");if(output)output.textContent=amount+"%";
-}
-function loadColourSettings(){
-  let saved={};try{saved=JSON.parse(localStorage.getItem("malawiBundlesColourOpacity")||"{}")}catch(e){}
-  colourKeys.forEach(key=>{const value=Number.isFinite(saved[key])?saved[key]:colourDefaults[key];const slider=$("#"+key+"Opacity");if(slider)slider.value=value;applyColourOpacity(key,value);});
-}
-colourKeys.forEach(key=>$("#"+key+"Opacity").addEventListener("input",event=>applyColourOpacity(key,event.target.value)));
-$("#saveColours").addEventListener("click",()=>{
-  const settings={};colourKeys.forEach(key=>settings[key]=Number($("#"+key+"Opacity").value));
-  try{localStorage.setItem("malawiBundlesColourOpacity",JSON.stringify(settings));}catch(e){}
-  $("#settingsDialog").close();
-});
-$("#resetColours").addEventListener("click",()=>{
-  colourKeys.forEach(key=>{const slider=$("#"+key+"Opacity");slider.value=colourDefaults[key];applyColourOpacity(key,colourDefaults[key]);});
-  try{localStorage.removeItem("malawiBundlesColourOpacity")}catch(e){}
-});
+// Fixed solid five-colour palette. No transparency or fading controls.
 
-$("#reviewBtn").addEventListener("click",()=>{const phone=$("#phone").value.replace(/\s/g,""),b=selected===null?null:((catalog[category]||{})[network]||[])[selected];if(!/^0\d{9}$/.test(phone)){alert("Enter a valid 10-digit Malawi phone number.");return}if(!b){alert("Choose a verified bundle first.");return}$("#reviewDetails").innerHTML='<b>Network:</b> '+network+'<br><b>Bundle:</b> '+b[0]+'<br><b>Allowance:</b> '+b[1]+'<br><b>Validity:</b> '+b[2]+'<br><b>Price:</b> '+b[3]+'<br><b>Phone:</b> '+phone;$("#reviewDialog").showModal()});$("#doneBtn").addEventListener("click",()=>$("#reviewDialog").close());loadColourSettings();translate();render();
+$("#reviewBtn").addEventListener("click",()=>{const phone=$("#phone").value.replace(/\s/g,""),b=selected===null?null:((catalog[category]||{})[network]||[])[selected];if(!/^0\d{9}$/.test(phone)){alert("Enter a valid 10-digit Malawi phone number.");return}if(!b){alert("Choose a verified bundle first.");return}$("#reviewDetails").innerHTML='<b>Network:</b> '+network+'<br><b>Bundle:</b> '+b[0]+'<br><b>Allowance:</b> '+b[1]+'<br><b>Validity:</b> '+b[2]+'<br><b>Price:</b> '+b[3]+'<br><b>Phone:</b> '+phone;$("#reviewDialog").showModal()});$("#doneBtn").addEventListener("click",()=>$("#reviewDialog").close());translate();render();
