@@ -47,8 +47,8 @@
     const canSeePayments=["super_admin","finance_admin"].includes(role);
     const tasks=[
       canSeeCustomers?client.from("profiles").select("*",{count:"exact",head:true}):Promise.resolve({count:null}),
-      canSeeOrders?client.from("bundle_orders").select("*",{count:"exact",head:true}):Promise.resolve({count:null}),
-      canSeePayments?client.from("payment_transactions").select("*",{count:"exact",head:true}):Promise.resolve({count:null})
+      canSeeOrders?client.from("bundle_orders").select("*",{count:"exact",head:true}).eq("status","fulfilled"):Promise.resolve({count:null}),
+      canSeeOrders?client.from("bundle_orders").select("*",{count:"exact",head:true}).in("status",["pending","awaiting_payment","processing"]):Promise.resolve({count:null})
     ];
     const values=await Promise.all(tasks);
     if(stats[0]&&values[0].count!==null)stats[0].textContent=String(values[0].count??0);
