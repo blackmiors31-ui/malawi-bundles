@@ -1,0 +1,12 @@
+{
+  "name": "malawi-bundles",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Malawi Bundles customer website",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
