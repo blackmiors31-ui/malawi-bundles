@@ -1,47 +1,254 @@
-const SUPABASE_URL="https://tjiupqrgewhxihksfilv.supabase.co";
-const SUPABASE_KEY="sb_publishable_1TSBBxPttiV3ab6XHHZEDg_Bq9fakhN";
-const dialog=document.getElementById("accountDialog");
-let db=null,ready=false,user=null;
-const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const date=v=>v?new Date(v).toLocaleString("en-MW",{dateStyle:"medium",timeStyle:"short"}):"—";
-const mwk=v=>"MWK "+new Intl.NumberFormat("en-MW").format(Number(v||0));
-function loadSdk(){if(window.supabase?.createClient)return Promise.resolve();return new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=ok;s.onerror=()=>no(new Error("Account service could not load."));document.head.appendChild(s);});}
-function notice(text,kind="info"){const el=document.getElementById("accountMessage");if(el){el.textContent=text;el.className="account-message "+kind;el.hidden=!text;}}
-function updateButtons(){["accountBtn","accountBtn2"].forEach(id=>{const b=document.getElementById(id);if(b)b.textContent=user?"My dashboard":"Sign in";});}
-function shell(title,body){dialog.innerHTML='<div class="account-dialog-head"><div><p class="eyebrow">MALAWI BUNDLES · CUSTOMER AREA</p><h2>'+esc(title)+'</h2></div><button class="account-close" type="button" aria-label="Close">×</button></div>'+body;dialog.querySelector(".account-close").addEventListener("click",()=>dialog.close());}
-function form(mode="signin"){shell("Account access",'<div class="account-tabs"><button type="button" data-mode="signin" class="'+(mode==="signin"?"selected":"")+'">Sign in</button><button type="button" data-mode="signup" class="'+(mode==="signup"?"selected":"")+'">Create account</button></div><form id="accountForm" class="account-form">'+(mode==="signup"?'<label>Full name<input name="name" maxlength="80" autocomplete="name" required></label>':'')+'<label>Email address<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="'+(mode==="signup"?"new-password":"current-password")+'"></label>'+(mode==="signup"?'<label>Confirm password<input name="confirm" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>':'')+'<button class="account-primary" type="submit">'+(mode==="signup"?"Create account":"Sign in")+'</button></form><button type="button" class="account-text-button" id="forgotPassword">Forgot password?</button><div id="accountMessage" class="account-message" hidden></div><p class="account-footnote">Your password is securely handled by Supabase Auth. Email verification and password recovery depend on the project's verified email delivery configuration.</p>');
-dialog.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>form(b.dataset.mode)));
-dialog.querySelector("#accountForm").addEventListener("submit",submitAuth);
-dialog.querySelector("#forgotPassword").addEventListener("click",resetPassword);
+const SUPABASE_URL = "https://tjiupqrgewhxihksfilv.supabase.co";
+const SUPABASE_KEY = "sb_publishable_1TSBBxPttiV3ab6XHHZEDg_Bq9fakhN";
+const dialog = document.getElementById("accountDialog");
+let db = null, ready = false, user = null;
+
+const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+}[char]));
+const dateText = value => value ? new Date(value).toLocaleString("en-MW", {dateStyle:"medium", timeStyle:"short"}) : "—";
+const moneyText = value => "MWK " + new Intl.NumberFormat("en-MW").format(Number(value || 0));
+
+function loadSdk() {
+  if (window.supabase?.createClient) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("Account service could not load."));
+    document.head.appendChild(script);
+  });
 }
-async function submitAuth(e){e.preventDefault();const f=e.currentTarget,v=new FormData(f),email=String(v.get("email")||"").trim().toLowerCase(),password=String(v.get("password")||""),signup=!!f.querySelector('[name="name"]'),btn=f.querySelector('[type="submit"]');if(signup&&password!==String(v.get("confirm")||""))return notice("Passwords do not match.","error");btn.disabled=true;btn.textContent="Please wait…";try{if(signup){const name=String(v.get("name")||"").trim();if(name.length<2)throw Error("Enter your full name.");const r=await db.auth.signUp({email,password,options:{data:{display_name:name,full_name:name},emailRedirectTo:location.href.split("#")[0]}});if(r.error)throw r.error;if(r.data.session){user=r.data.user;updateButtons();await dashboard();}else notice("Registration received. Check your email to verify your account before signing in.","success");}else{const r=await db.auth.signInWithPassword({email,password});if(r.error)throw r.error;user=r.data.user;updateButtons();await dashboard();}}catch(err){notice(err.message||"We could not complete the request.","error");}finally{if(btn.isConnected){btn.disabled=false;btn.textContent=signup?"Create account":"Sign in";}}}
-async function resetPassword(){const email=dialog.querySelector('[name="email"]')?.value.trim();if(!email)return notice("Enter your email address first.","error");const r=await db.auth.resetPasswordForEmail(email,{redirectTo:location.href.split("#")[0]});notice(r.error?r.error.message:"If the account exists, a reset email will be sent. Check your inbox.",r.error?"error":"success");}
-async function read(table,cols,order="created_at"){const r=await db.from(table).select(cols).order(order,{ascending:false}).limit(20);if(r.error)throw r.error;return r.data||[];}
-function listTable(headers,rows,empty){return rows.length?'<div class="account-table-wrap"><table class="account-table"><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>':'<p class="account-muted">'+esc(empty)+'</p>';}
-async function dashboard(){if(!user)return form();shell("Your dashboard",'<p class="account-muted">Loading your private account information…</p>');try{
-const [profile,orders,notifications,beneficiaries,loyalty,tickets,payments]=await Promise.all([
-db.from("profiles").select("display_name,created_at").eq("user_id",user.id).maybeSingle(),
-read("bundle_orders","id,provider,recipient_msisdn,amount_mwk,status,created_at"),
-read("customer_notifications","id,title,body,category,read_at,created_at"),
-read("saved_beneficiaries","id,display_name,msisdn,bank_name,account_reference"),
-read("loyalty_entries","points_delta,reason,created_at"),
-read("support_tickets","id,subject,status,priority,created_at"),
-read("payment_transactions","id,provider,amount_mwk,status,created_at")
-]);
-for(const r of [profile,orders,notifications,beneficiaries,loyalty,tickets,payments])if(r.error)throw r.error;
-const points=(loyalty.data||[]).reduce((n,x)=>n+Number(x.points_delta||0),0);
-const name=profile.data?.display_name||user.user_metadata?.display_name||user.email;
-shell("Welcome, "+name,'<p class="account-muted">'+esc(user.email)+' · Your private account</p><div class="account-kpis"><div><small>LOYALTY POINTS</small><b>'+points+'</b></div><div><small>BUNDLE ORDERS</small><b>'+orders.data.length+'</b></div><div><small>UNREAD NOTIFICATIONS</small><b>'+notifications.data.filter(x=>!x.read_at).length+'</b></div></div><div class="account-section"><h3>My bundle orders</h3>'+listTable(["Reference","Network","Recipient","Amount","Status","Date"],orders.data.map(x=>['<small>'+esc(x.id.slice(0,8))+'…</small>',esc(x.provider),esc(x.recipient_msisdn),esc(mwk(x.amount_mwk)),'<span class="account-status">'+esc(x.status)+'</span>',esc(date(x.created_at))]),"You have no bundle orders yet.")+'</div><div class="account-section"><h3>My payments</h3>'+listTable(["Provider","Amount","Status","Date"],payments.data.map(x=>[esc(x.provider),esc(mwk(x.amount_mwk)),esc(x.status),esc(date(x.created_at))]),"No payment records are available.")+'</div><div class="account-section"><h3>Notifications</h3>'+listTable(["Message","Date","Status"],notifications.data.map(x=>[esc(x.title+": "+x.body),esc(date(x.created_at)),x.read_at?"Read":'<button class="account-inline-btn" data-read="'+esc(x.id)+'">Mark read</button>']),"No notifications yet.")+'</div><div class="account-section"><h3>Saved recipients</h3>'+listTable(["Name","Mobile / account","Bank","Action"],beneficiaries.data.map(x=>[esc(x.display_name),esc(x.msisdn||x.account_reference||"—"),esc(x.bank_name||"—"),'<button class="account-inline-btn danger" data-delete-beneficiary="'+esc(x.id)+'">Remove</button>']),"No saved recipients yet.")+'<form id="beneficiaryForm" class="account-inline-form"><input name="display_name" placeholder="Recipient name" required maxlength="80"><input name="msisdn" placeholder="Malawi mobile number" maxlength="20"><button class="account-primary" type="submit">Save recipient</button></form></div><div class="account-section"><h3>Customer support</h3>'+listTable(["Reference","Subject","Status","Date"],tickets.data.map(x=>['<small>'+esc(x.id.slice(0,8))+'…</small>',esc(x.subject),esc(x.status),esc(date(x.created_at))]),"No support requests yet.")+'<form id="ticketForm" class="account-inline-form"><input name="subject" placeholder="What do you need help with?" required maxlength="120"><textarea name="message" placeholder="Describe the issue" required maxlength="3000"></textarea><button class="account-primary" type="submit">Submit support request</button></form></div><div id="accountMessage" class="account-message" hidden></div><div class="account-actions"><button id="refreshDashboard" class="account-secondary" type="button">Refresh</button><button id="signOutButton" class="account-primary" type="button">Sign out</button></div><p class="account-footnote">Financial transfers, wallet balances and bill payments are not enabled. No money has been collected or transferred by this dashboard.</p>');
-dialog.querySelector("#signOutButton").addEventListener("click",async()=>{await db.auth.signOut();user=null;updateButtons();form("signin");notice("You have signed out.","success");});
-dialog.querySelector("#refreshDashboard").addEventListener("click",dashboard);
-dialog.querySelectorAll("[data-read]").forEach(b=>b.addEventListener("click",async()=>{const r=await db.from("customer_notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.read);if(r.error)notice(r.error.message,"error");else dashboard();}));
-dialog.querySelectorAll("[data-delete-beneficiary]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Remove this saved recipient?"))return;const r=await db.from("saved_beneficiaries").delete().eq("id",b.dataset.deleteBeneficiary);if(r.error)notice(r.error.message,"error");else dashboard();}));
-dialog.querySelector("#beneficiaryForm").addEventListener("submit",async e=>{e.preventDefault();const v=new FormData(e.currentTarget),name=String(v.get("display_name")||"").trim(),phone=String(v.get("msisdn")||"").trim();const r=await db.from("saved_beneficiaries").insert({user_id:user.id,display_name:name,msisdn:phone||null});if(r.error)notice(r.error.message,"error");else dashboard();});
-dialog.querySelector("#ticketForm").addEventListener("submit",async e=>{e.preventDefault();const v=new FormData(e.currentTarget);const r=await db.from("support_tickets").insert({user_id:user.id,subject:String(v.get("subject")||"").trim(),message:String(v.get("message")||"").trim(),status:"open",priority:"normal"}).select("id").single();if(r.error)notice(r.error.message,"error");else{await dashboard();notice("Support request submitted. Reference: "+r.data.id,"success");}});
-}catch(err){shell("Your dashboard",'<p class="account-message error">'+esc(err.message||"Your account data could not be loaded.")+'</p><button id="retryDashboard" class="account-primary">Try again</button>');dialog.querySelector("#retryDashboard").addEventListener("click",dashboard);}}
-async function openAccount(){if(!dialog)return;if(!ready){form();notice("Connecting to the secure account service…");dialog.showModal();return;}if(user)await dashboard();else form();if(!dialog.open)dialog.showModal();}
-async function init(){const css=document.createElement("link");css.rel="stylesheet";css.href="css/account.css";document.head.appendChild(css);await loadSdk();db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const s=await db.auth.getSession();user=s.data.session?.user||null;ready=true;updateButtons();db.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;updateButtons();});}
-["accountBtn","accountBtn2"].forEach(id=>document.getElementById(id)?.addEventListener("click",e=>{e.preventDefault();openAccount();}));
-if(dialog)dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
-document.querySelectorAll(".nav-item").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll(".nav-item").forEach(x=>x.classList.remove("active"));a.classList.add("active");}));
-init().catch(err=>console.error("Customer account initialisation failed",err));
+function setNotice(message, kind = "info") {
+  const element = document.getElementById("accountMessage");
+  if (!element) return;
+  element.textContent = message;
+  element.className = "account-message " + kind;
+  element.hidden = !message;
+}
+function updateAccountButtons() {
+  ["accountBtn", "accountBtn2"].forEach(id => {
+    const button = document.getElementById(id);
+    if (button) button.textContent = user ? "My dashboard" : "Sign in";
+  });
+}
+function renderShell(title, body) {
+  dialog.innerHTML = `
+    <div class="account-dialog-head">
+      <div><p class="eyebrow">MALAWI BUNDLES · CUSTOMER AREA</p><h2>${esc(title)}</h2></div>
+      <button class="account-close" type="button" aria-label="Close">×</button>
+    </div>${body}`;
+  dialog.querySelector(".account-close").addEventListener("click", () => dialog.close());
+}
+function renderAccountForm(mode = "signin") {
+  renderShell("Account access", `
+    <div class="account-tabs">
+      <button type="button" data-mode="signin" class="${mode === "signin" ? "selected" : ""}">Sign in</button>
+      <button type="button" data-mode="signup" class="${mode === "signup" ? "selected" : ""}">Create account</button>
+    </div>
+    <form id="accountForm" class="account-form">
+      ${mode === "signup" ? '<label>Full name<input name="name" maxlength="80" autocomplete="name" required></label>' : ""}
+      <label>Email address<input name="email" type="email" required autocomplete="email"></label>
+      <label>Password<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="${mode === "signup" ? "new-password" : "current-password"}"></label>
+      ${mode === "signup" ? '<label>Confirm password<input name="confirm" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>' : ""}
+      <button class="account-primary" type="submit">${mode === "signup" ? "Create account" : "Sign in"}</button>
+    </form>
+    <button type="button" class="account-text-button" id="forgotPassword">Forgot password?</button>
+    <div id="accountMessage" class="account-message" hidden></div>
+    <p class="account-footnote">Your password is securely handled by Supabase Auth. Email verification and password recovery depend on the project's verified email delivery configuration.</p>
+  `);
+  dialog.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => renderAccountForm(button.dataset.mode)));
+  dialog.querySelector("#accountForm").addEventListener("submit", handleAuthSubmit);
+  dialog.querySelector("#forgotPassword").addEventListener("click", handlePasswordReset);
+}
+async function handleAuthSubmit(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = new FormData(form);
+  const email = String(values.get("email") || "").trim().toLowerCase();
+  const password = String(values.get("password") || "");
+  const isSignup = Boolean(form.querySelector('[name="name"]'));
+  const button = form.querySelector('[type="submit"]');
+  if (isSignup && password !== String(values.get("confirm") || "")) {
+    setNotice("Passwords do not match.", "error"); return;
+  }
+  button.disabled = true; button.textContent = "Please wait…";
+  try {
+    if (isSignup) {
+      const fullName = String(values.get("name") || "").trim();
+      if (fullName.length < 2) throw new Error("Enter your full name.");
+      const result = await db.auth.signUp({
+        email, password,
+        options: { data: { display_name: fullName, full_name: fullName }, emailRedirectTo: location.href.split("#")[0] }
+      });
+      if (result.error) throw result.error;
+      if (result.data.session && result.data.user) {
+        user = result.data.user; updateAccountButtons(); await renderCustomerDashboard();
+      } else {
+        setNotice("Registration received. Check your email to verify your account before signing in.", "success");
+      }
+    } else {
+      const result = await db.auth.signInWithPassword({ email, password });
+      if (result.error) throw result.error;
+      user = result.data.user; updateAccountButtons(); await renderCustomerDashboard();
+    }
+  } catch (error) {
+    setNotice(error.message || "We could not complete the request.", "error");
+  } finally {
+    if (button.isConnected) { button.disabled = false; button.textContent = isSignup ? "Create account" : "Sign in"; }
+  }
+}
+async function handlePasswordReset() {
+  const email = dialog.querySelector('[name="email"]')?.value.trim();
+  if (!email) { setNotice("Enter your email address first.", "error"); return; }
+  const result = await db.auth.resetPasswordForEmail(email, { redirectTo: location.href.split("#")[0] });
+  setNotice(result.error ? result.error.message : "If the account exists, a reset email will be sent. Check your inbox.", result.error ? "error" : "success");
+}
+async function readOwnRows(table, columns) {
+  const result = await db.from(table).select(columns).order("created_at", {ascending:false}).limit(20);
+  if (result.error) throw result.error;
+  return result.data || [];
+}
+function renderTable(headers, rows, emptyMessage) {
+  if (!rows.length) return '<p class="account-muted">' + esc(emptyMessage) + '</p>';
+  return `<div class="account-table-wrap"><table class="account-table">
+    <thead><tr>${headers.map(header => "<th>" + esc(header) + "</th>").join("")}</tr></thead>
+    <tbody>${rows.map(row => "<tr>" + row.map(cell => "<td>" + cell + "</td>").join("") + "</tr>").join("")}</tbody>
+  </table></div>`;
+}
+async function renderCustomerDashboard() {
+  if (!user) return renderAccountForm();
+  renderShell("Your dashboard", '<p class="account-muted">Loading your private account information…</p>');
+  try {
+    const results = await Promise.all([
+      db.from("profiles").select("display_name,created_at").eq("user_id", user.id).maybeSingle(),
+      readOwnRows("bundle_orders", "id,provider,recipient_msisdn,amount_mwk,status,created_at"),
+      readOwnRows("customer_notifications", "id,title,body,category,read_at,created_at"),
+      readOwnRows("saved_beneficiaries", "id,display_name,msisdn,bank_name,account_reference,created_at"),
+      readOwnRows("loyalty_entries", "points_delta,reason,created_at"),
+      readOwnRows("support_tickets", "id,subject,status,priority,created_at"),
+      readOwnRows("payment_transactions", "id,provider,amount_mwk,status,created_at")
+    ]);
+    for (const result of results) if (result.error) throw result.error;
+    const [profile, orders, notifications, beneficiaries, loyalty, tickets, payments] = results;
+    const points = (loyalty.data || []).reduce((total, entry) => total + Number(entry.points_delta || 0), 0);
+    const displayName = profile.data?.display_name || user.user_metadata?.display_name || user.email;
+    const orderRows = orders.data.map(item => [
+      "<small>" + esc(item.id.slice(0,8)) + "…</small>", esc(item.provider), esc(item.recipient_msisdn),
+      esc(moneyText(item.amount_mwk)), '<span class="account-status">' + esc(item.status) + "</span>", esc(dateText(item.created_at))
+    ]);
+    const paymentRows = payments.data.map(item => [esc(item.provider), esc(moneyText(item.amount_mwk)), esc(item.status), esc(dateText(item.created_at))]);
+    const notificationRows = notifications.data.map(item => [
+      esc(item.title + ": " + item.body), esc(dateText(item.created_at)),
+      item.read_at ? "Read" : '<button class="account-inline-btn" data-read="' + esc(item.id) + '">Mark read</button>'
+    ]);
+    const beneficiaryRows = beneficiaries.data.map(item => [
+      esc(item.display_name), esc(item.msisdn || item.account_reference || "—"), esc(item.bank_name || "—"),
+      '<button class="account-inline-btn danger" data-delete-beneficiary="' + esc(item.id) + '">Remove</button>'
+    ]);
+    const ticketRows = tickets.data.map(item => [
+      "<small>" + esc(item.id.slice(0,8)) + "…</small>", esc(item.subject), esc(item.status), esc(dateText(item.created_at))
+    ]);
+    renderShell("Welcome, " + displayName, `
+      <p class="account-muted">${esc(user.email)} · Your private account</p>
+      <div class="account-kpis">
+        <div><small>LOYALTY POINTS</small><b>${points}</b></div>
+        <div><small>BUNDLE ORDERS</small><b>${orders.data.length}</b></div>
+        <div><small>UNREAD NOTIFICATIONS</small><b>${notifications.data.filter(item => !item.read_at).length}</b></div>
+      </div>
+      <div class="account-section"><h3>My bundle orders</h3>${renderTable(["Reference","Network","Recipient","Amount","Status","Date"], orderRows, "You have no bundle orders yet.")}</div>
+      <div class="account-section"><h3>My payments</h3>${renderTable(["Provider","Amount","Status","Date"], paymentRows, "No payment records are available.")}</div>
+      <div class="account-section"><h3>Notifications</h3>${renderTable(["Message","Date","Status"], notificationRows, "No notifications yet.")}</div>
+      <div class="account-section"><h3>Saved recipients</h3>
+        ${renderTable(["Name","Mobile / account","Bank","Action"], beneficiaryRows, "No saved recipients yet.")}
+        <form id="beneficiaryForm" class="account-inline-form">
+          <input name="display_name" placeholder="Recipient name" required maxlength="80">
+          <input name="msisdn" placeholder="Malawi mobile number" maxlength="20">
+          <button class="account-primary" type="submit">Save recipient</button>
+        </form>
+      </div>
+      <div class="account-section"><h3>Customer support</h3>
+        ${renderTable(["Reference","Subject","Status","Date"], ticketRows, "No support requests yet.")}
+        <form id="ticketForm" class="account-inline-form">
+          <input name="subject" placeholder="What do you need help with?" required maxlength="120">
+          <textarea name="message" placeholder="Describe the issue" required maxlength="3000"></textarea>
+          <button class="account-primary" type="submit">Submit support request</button>
+        </form>
+      </div>
+      <div id="accountMessage" class="account-message" hidden></div>
+      <div class="account-actions"><button id="refreshDashboard" class="account-secondary" type="button">Refresh</button><button id="signOutButton" class="account-primary" type="button">Sign out</button></div>
+      <p class="account-footnote">Financial transfers, wallet balances and bill payments are not enabled. No money has been collected or transferred by this dashboard.</p>
+    `);
+    dialog.querySelector("#signOutButton").addEventListener("click", async () => {
+      await db.auth.signOut(); user = null; updateAccountButtons(); renderAccountForm();
+      setNotice("You have signed out.", "success");
+    });
+    dialog.querySelector("#refreshDashboard").addEventListener("click", renderCustomerDashboard);
+    dialog.querySelectorAll("[data-read]").forEach(button => button.addEventListener("click", async () => {
+      const result = await db.from("customer_notifications").update({read_at:new Date().toISOString()}).eq("id", button.dataset.read);
+      if (result.error) setNotice(result.error.message, "error"); else renderCustomerDashboard();
+    }));
+    dialog.querySelectorAll("[data-delete-beneficiary]").forEach(button => button.addEventListener("click", async () => {
+      if (!confirm("Remove this saved recipient?")) return;
+      const result = await db.from("saved_beneficiaries").delete().eq("id", button.dataset.deleteBeneficiary);
+      if (result.error) setNotice(result.error.message, "error"); else renderCustomerDashboard();
+    }));
+    dialog.querySelector("#beneficiaryForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const values = new FormData(event.currentTarget);
+      const result = await db.from("saved_beneficiaries").insert({
+        user_id:user.id, display_name:String(values.get("display_name") || "").trim(),
+        msisdn:String(values.get("msisdn") || "").trim() || null
+      });
+      if (result.error) setNotice(result.error.message, "error"); else renderCustomerDashboard();
+    });
+    dialog.querySelector("#ticketForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const values = new FormData(event.currentTarget);
+      const result = await db.from("support_tickets").insert({
+        user_id:user.id, subject:String(values.get("subject") || "").trim(),
+        message:String(values.get("message") || "").trim(), status:"open", priority:"normal"
+      }).select("id").single();
+      if (result.error) setNotice(result.error.message, "error");
+      else { await renderCustomerDashboard(); setNotice("Support request submitted. Reference: " + result.data.id, "success"); }
+    });
+  } catch (error) {
+    renderShell("Your dashboard", '<p class="account-message error">' + esc(error.message || "Your account data could not be loaded.") + '</p><button id="retryDashboard" class="account-primary">Try again</button>');
+    dialog.querySelector("#retryDashboard").addEventListener("click", renderCustomerDashboard);
+  }
+}
+async function openAccount() {
+  if (!dialog) return;
+  if (!ready) {
+    renderAccountForm();
+    setNotice("Connecting to the secure account service…");
+    if (!dialog.open) dialog.showModal();
+    return;
+  }
+  if (user) await renderCustomerDashboard(); else renderAccountForm();
+  if (!dialog.open) dialog.showModal();
+}
+async function initialise() {
+  const stylesheet = document.createElement("link");
+  stylesheet.rel = "stylesheet"; stylesheet.href = "css/account.css";
+  document.head.appendChild(stylesheet);
+  await loadSdk();
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: {persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}
+  });
+  const session = await db.auth.getSession();
+  user = session.data.session?.user || null;
+  ready = true; updateAccountButtons();
+  db.auth.onAuthStateChange((_event, nextSession) => {
+    user = nextSession?.user || null; updateAccountButtons();
+  });
+}
+["accountBtn", "accountBtn2"].forEach(id => {
+  document.getElementById(id)?.addEventListener("click", event => { event.preventDefault(); openAccount(); });
+});
+if (dialog) dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+document.querySelectorAll(".nav-item").forEach(link => link.addEventListener("click", () => {
+  document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+  link.classList.add("active");
+}));
+initialise().catch(error => console.error("Customer account initialisation failed:", error));
