@@ -1,27 +1,9 @@
-# Malawi Bundles API — foundation
+# Backend and account service
 
-This is an initial backend foundation, not a production-ready authentication service.
+Malawi Bundles now uses Supabase Auth for customer email/password authentication and a PostgreSQL `public.profiles` table for non-secret profile data. The browser uses only the Supabase publishable key. Passwords are handled by Supabase Auth and are not stored in `public.profiles`.
 
-## Included
-- FastAPI API with PostgreSQL connection configuration.
-- User model with unique email/phone fields and customer role by default.
-- Argon2 password hashing; passwords are never stored in plaintext.
-- Short-lived signed access tokens (5–30 minutes).
-- Registration, login, and current-user endpoints.
-- Basic per-IP endpoint rate limits and explicit CORS allowlist.
+The project database has row-level security enabled on `public.profiles`; each authenticated customer can read and update only their own profile. A database trigger creates a profile row when an Auth user is created.
 
-## Run locally
-1. Create a PostgreSQL database and a dedicated least-privilege database user.
-2. Copy `.env.example` to `.env` and set a strong random `JWT_SECRET` (at least 32 bytes), database URL, and exact allowed origins.
-3. Install dependencies: `python -m pip install -r requirements.txt`.
-4. Apply a reviewed database migration before starting the API. No automatic schema creation is performed by the app.
-5. Start: `uvicorn app.main:app --reload` from this directory.
+The earlier FastAPI custom-password scaffold has been retired to avoid maintaining two authentication systems. Future privileged operations should be implemented as authenticated Supabase Edge Functions or a separately hosted backend, never with a service-role key in the browser.
 
-## Current limitations — do not use with real customers yet
-- Database migrations are not yet included; the schema must be migrated before endpoints can run.
-- No phone/email verification, password reset, refresh-token rotation, CSRF-protected browser session, administrator MFA, full RBAC, audit trail, or production monitoring yet.
-- Access tokens are bearer tokens; do not store them in browser localStorage for a production web app. Prefer secure, HttpOnly, SameSite cookies with CSRF protection when browser sessions are implemented.
-- This API does not process money, create wallet balances, accept payments, send SMS, or order/deliver bundles.
-- Do not enable financial features until provider contracts, technical certification, security review, and applicable Malawi regulatory approvals are in place.
-
-Never put real secrets in Git or collect real customer/payment data through the static GitHub Pages preview.
+Email confirmation remains required. The default Supabase email sender is not suitable for a public launch; configure a verified business SMTP provider and test confirmation and password-reset delivery before accepting real customers. Do not enable wallets, payments, transfers, or bundle delivery until approved provider integrations, regulatory review, audit controls and security testing are complete.
