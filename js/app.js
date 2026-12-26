@@ -258,18 +258,18 @@ async function submitAdvertisingApplication(event){
     if(!packageResult.data)throw Error("The Standard advertising package is not currently available.");
     const extension=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
     uploadedPath=user.id+"/"+crypto.randomUUID()+"."+extension;
-    const upload=await db.storage.from("ad-creatives").upload(uploadedPath,file,{contentType:file.type,upsert:false});
+    const upload=await db.storage.from("ad-creatives-review").upload(uploadedPath,file,{contentType:file.type,upsert:false});
     if(upload.error)throw upload.error;
-    const creativeUrl=db.storage.from("ad-creatives").getPublicUrl(uploadedPath).data.publicUrl;
+    
     const order=await db.from("advertising_orders").insert({
       user_id:user.id,package_id:packageResult.data.id,business_name:businessName,
-      contact_email:email,contact_phone:phone,creative_url:creativeUrl,payment_method:payment,status:"pending"
+      contact_email:email,contact_phone:phone,creative_path:uploadedPath,payment_method:payment,status:"pending"
     }).select("id").single();
     if(order.error)throw order.error;
     form.reset();
     say("Application submitted successfully. Reference: "+order.data.id+". Your banner is awaiting review. Payment is not yet confirmed.","success");
   }catch(error){
-    if(uploadedPath)await db.storage.from("ad-creatives").remove([uploadedPath]);
+    if(uploadedPath)await db.storage.from("ad-creatives-review").remove([uploadedPath]);
     say(error.message||"We could not submit your application. Please try again.","error");
   }finally{button.disabled=false;button.textContent="Submit banner application";}
 }
