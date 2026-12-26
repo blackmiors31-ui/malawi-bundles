@@ -1,5 +1,5 @@
 import jwt
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -36,7 +36,7 @@ def health():
 
 @app.post("/auth/register", response_model=TokenResponse, status_code=201)
 @limiter.limit("5/hour")
-def register(request, payload: RegisterRequest, db: Session = Depends(get_db)):
+def register(request: Request, payload: RegisterRequest, db: Session = Depends(get_db)):
     email = str(payload.email).lower()
     user = User(email=email, phone=payload.phone, password_hash=hash_password(payload.password))
     db.add(user)
@@ -52,7 +52,7 @@ def register(request, payload: RegisterRequest, db: Session = Depends(get_db)):
 
 @app.post("/auth/login", response_model=TokenResponse)
 @limiter.limit("10/minute")
-def login(request, payload: LoginRequest, db: Session = Depends(get_db)):
+def login(request: Request, payload: LoginRequest, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == str(payload.email).lower()))
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
