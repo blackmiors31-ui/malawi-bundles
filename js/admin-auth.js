@@ -39,21 +39,55 @@
     if(head){const btn=document.createElement("button");btn.className="admin-signout";btn.textContent="Sign out";btn.addEventListener("click",async()=>{await client.auth.signOut();location.reload();});head.appendChild(btn);}
     await refreshCounts(client,role);
   }
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const when=v=>v?new Date(v).toLocaleString("en-MW",{dateStyle:"medium",timeStyle:"short"}):"—";
+  const mwk=v=>"MWK "+new Intl.NumberFormat("en-MW",{maximumFractionDigits:0}).format(Number(v||0));
+  const masked=v=>{const s=String(v||"");return s.length>5?s.slice(0,3)+"••••"+s.slice(-2):s||"—";};
+  function renderTable(id,headers,rows,empty){
+    const el=document.getElementById(id);if(!el)return;
+    el.innerHTML=rows.length?'<table class="admin-data-table"><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join("")+'</tr>').join("")+'</tbody></table>':'<div class="empty">'+esc(empty)+'</div>';
+  }
+  async function rows(client,table,columns,order="created_at"){
+    const r=await client.from(table).select(columns).order(order,{ascending:false}).limit(50);
+    if(r.error)throw r.error;return r.data||[];
+  }
   async function refreshCounts(client,role){
+    const canCustomers=["super_admin","support_admin","technical_admin"].includes(role);
+    const canOrders=["super_admin","bundle_manager","support_admin","finance_admin","technical_admin"].includes(role);
+    const canPayments=["super_admin","finance_admin"].includes(role);
+    const canSupport=["super_admin","support_admin"].includes(role);
     const stats=document.querySelectorAll(".stats article strong");
-    if(!stats.length)return;
-    const canSeeCustomers=["super_admin","support_admin","technical_admin"].includes(role);
-    const canSeeOrders=["super_admin","bundle_manager","support_admin","finance_admin","technical_admin"].includes(role);
-    const canSeePayments=["super_admin","finance_admin"].includes(role);
-    const tasks=[
-      canSeeCustomers?client.from("profiles").select("*",{count:"exact",head:true}):Promise.resolve({count:null}),
-      canSeeOrders?client.from("bundle_orders").select("*",{count:"exact",head:true}).eq("status","fulfilled"):Promise.resolve({count:null}),
-      canSeeOrders?client.from("bundle_orders").select("*",{count:"exact",head:true}).in("status",["pending","awaiting_payment","processing"]):Promise.resolve({count:null})
-    ];
-    const values=await Promise.all(tasks);
-    if(stats[0]&&values[0].count!==null)stats[0].textContent=String(values[0].count??0);
-    if(stats[1]&&values[1].count!==null)stats[1].textContent=String(values[1].count??0);
-    if(stats[3]&&values[2].count!==null)stats[3].textContent=String(values[2].count??0);
+    const tasks=await Promise.all([
+      canCustomers?client.from("profiles").select("*",{count:"exact",head:true}):Promise.resolve({count:null}),
+      canOrders?client.from("bundle_orders").select("*",{count:"exact",head:true}).eq("status","fulfilled"):Promise.resolve({count:null}),
+      canPayments?client.from("payment_transactions").select("amount_mwk,status,verified_at").not("verified_at","is",null).limit(500):Promise.resolve({data:null}),
+      canOrders?client.from("bundle_orders").select("*",{count:"exact",head:true}).in("status",["pending","awaiting_payment","processing"]):Promise.resolve({count:null})
+    ]);
+    if(tasks[0].error||tasks[1].error||tasks[2].error||tasks[3].error)throw (tasks.find(x=>x.error).error);
+    if(stats[0]&&tasks[0].count!==null)stats[0].textContent=String(tasks[0].count||0);
+    if(stats[1]&&tasks[1].count!==null)stats[1].textContent=String(tasks[1].count||0);
+    if(stats[3]&&tasks[3].count!==null)stats[3].textContent=String(tasks[3].count||0);
+    const payments=tasks[2].data||[];
+    const paid=payments.filter(p=>["paid","succeeded","completed","successful"].includes(String(p.status).toLowerCase()));
+    if(stats[2])stats[2].textContent=tasks[2].data===null?"Restricted":mwk(paid.reduce((n,p)=>n+Number(p.amount_mwk||0),0));
+    const status=document.getElementById("dataStatus");if(status)status.textContent="Live data · "+new Date().toLocaleTimeString();
+    if(canCustomers){
+      const data=await rows(client,"profiles","display_name,user_id,created_at");
+      renderTable("customersTable",["Customer","Account reference","Registered"],data.map(x=>[esc(x.display_name||"Customer"),'<span class="admin-data-muted">'+esc(String(x.user_id).slice(0,8))+'…</span>',esc(when(x.created_at))]),"No customer accounts have registered.");
+    }else renderTable("customersTable",["Access"],[["Customer records restricted for this staff role."]],"");
+    const bundles=await rows(client,"bundle_catalog","provider,name,price_mwk,active,validity_minutes");
+    renderTable("bundlesTable",["Network","Bundle","Price","Validity","Status"],bundles.map(x=>[esc(x.provider),esc(x.name),esc(mwk(x.price_mwk)),esc(x.validity_minutes?x.validity_minutes+" min":"Supplier-defined"),'<span class="admin-status">'+(x.active?"Active":"Inactive")+'</span>']),"No supplier-verified bundles have been published.");
+    if(canOrders){
+      const data=await rows(client,"bundle_orders","id,provider,recipient_msisdn,amount_mwk,status,created_at");
+      renderTable("ordersTable",["Order","Network","Recipient","Amount","Status","Created"],data.map(x=>['<span class="admin-data-muted">'+esc(String(x.id).slice(0,8))+'…</span>',esc(x.provider),esc(masked(x.recipient_msisdn)),esc(mwk(x.amount_mwk)),'<span class="admin-status">'+esc(x.status)+'</span>',esc(when(x.created_at))]),"No bundle order requests have been created.");
+    }else renderTable("ordersTable",["Access"],[["Order records restricted for this staff role."]],"");
+    if(canPayments){
+      renderTable("paymentsTable",["Payment status","Amount","Verified"],payments.map(x=>[esc(x.status),esc(mwk(x.amount_mwk)),esc(when(x.verified_at))]),"No verified payment records are recorded.");
+    }else renderTable("paymentsTable",["Access"],[["Financial records restricted for this staff role."]],"");
+    if(canSupport){
+      const data=await rows(client,"support_tickets","id,subject,status,priority,created_at");
+      renderTable("supportTable",["Ticket","Subject","Priority","Status","Created"],data.map(x=>['<span class="admin-data-muted">'+esc(String(x.id).slice(0,8))+'…</span>',esc(x.subject),esc(x.priority),'<span class="admin-status">'+esc(x.status)+'</span>',esc(when(x.created_at))]),"No support tickets have been submitted.");
+    }else renderTable("supportTable",["Access"],[["Support requests restricted for this staff role."]],"");
   }
   async function main(){
     await loadSdk();
