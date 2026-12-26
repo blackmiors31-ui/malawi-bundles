@@ -1,0 +1,3 @@
+provider,name,supplier_sku,price_mwk,validity_minutes,data_mb,voice_minutes,sms_count,description
+TNM,Example bundle,OFFICIAL-SKU-001,500,1440,1024,0,0,Replace with official supplier details
+AIRTEL,Example bundle,OFFICIAL-SKU-002,500,1440,1024,0,0,Replace with official supplier details
