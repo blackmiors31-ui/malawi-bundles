@@ -2,6 +2,24 @@
 -- Review before applying. Never expose service-role keys in browser code.
 create extension if not exists pgcrypto;
 create table if not exists public.profiles(id uuid primary key references auth.users(id) on delete cascade,full_name text not null default '',phone text,preferred_language text not null default 'en' check(preferred_language in('en','ny')),account_status text not null default 'pending_verification' check(account_status in('pending_verification','active','suspended','closed')),created_at timestamptz not null default now(),updated_at timestamptz not null default now());
+-- Automatically create a minimal profile after Supabase Auth registration.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  insert into public.profiles(id,full_name,phone)
+  values(new.id,coalesce(new.raw_user_meta_data->>'full_name',''),nullif(new.raw_user_meta_data->>'phone',''))
+  on conflict(id) do nothing;
+  return new;
+end;
+$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+for each row execute procedure public.handle_new_user();
+
 create table if not exists public.bundles(id uuid primary key default gen_random_uuid(),network text not null check(network in('Airtel','TNM')),category text not null,official_name text not null,allowance text not null,validity text not null,price_mwk bigint not null check(price_mwk>=0),supplier_cost_mwk bigint check(supplier_cost_mwk>=0),supplier_reference text,is_active boolean not null default false,verified_at timestamptz,created_at timestamptz not null default now(),updated_at timestamptz not null default now());
 create table if not exists public.orders(id uuid primary key default gen_random_uuid(),customer_id uuid not null references public.profiles(id),bundle_id uuid references public.bundles(id),network text not null check(network in('Airtel','TNM')),bundle_name text not null,allowance text not null,validity text not null,recipient_phone text not null,amount_mwk bigint not null check(amount_mwk>0),status text not null default 'pending_payment' check(status in('pending_payment','payment_confirmed','processing','success','failed','refund_processing','refunded')),supplier_reference text,provider_reference text,delivery_reference text,delivered_at timestamptz,expires_at timestamptz,created_at timestamptz not null default now(),updated_at timestamptz not null default now());
 create table if not exists public.payments(id uuid primary key default gen_random_uuid(),order_id uuid not null references public.orders(id),customer_id uuid not null references public.profiles(id),provider text not null,provider_reference text unique,amount_mwk bigint not null check(amount_mwk>0),status text not null default 'pending' check(status in('pending','confirmed','failed','reversed','refunded')),verified_at timestamptz,created_at timestamptz not null default now());
