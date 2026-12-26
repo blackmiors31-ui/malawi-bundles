@@ -1,5 +1,6 @@
-// Creates an unpaid service order draft. It does not charge, transfer funds,
-// or contact TNM/Airtel. Fulfilment remains disabled until approved provider APIs exist.
+// Creates an authenticated unpaid bundle order draft.
+// This endpoint never charges a customer or contacts TNM/Airtel.
+// Real payment and fulfilment remain disabled pending provider agreements.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -34,14 +35,14 @@ Deno.serve(async (request: Request) => {
   const { data: userData, error: authError } = await authClient.auth.getUser();
   if (authError || !userData.user) return reply(401, { error: "Your session is invalid or expired." });
 
-  let input: { catalog_item_id?: unknown; recipient_msisdn?: unknown; idempotency_key?: unknown };
+  let input: { bundle_id?: unknown; recipient_msisdn?: unknown; idempotency_key?: unknown };
   try { input = await request.json(); } catch { return reply(400, { error: "A valid JSON body is required." }); }
 
-  const catalogId = typeof input.catalog_item_id === "string" ? input.catalog_item_id : "";
-  const recipientRaw = typeof input.recipient_msisdn === "string" ? input.recipient_msisdn.replace(/[\s()-]/g, "") : "";
+  const bundleId = typeof input.bundle_id === "string" ? input.bundle_id : "";
+  const recipientRaw = typeof input.recipient_msisdn === "string" ? input.recipient_msisdn.replace(/[\\s()-]/g, "") : "";
   const idempotencyKey = typeof input.idempotency_key === "string" ? input.idempotency_key : "";
-  if (!/^[0-9a-f-]{36}$/i.test(catalogId)) return reply(400, { error: "A valid catalogue item is required." });
-  if (!/^(?:\+?265)?0?[789][0-9]{8}$/.test(recipientRaw)) return reply(400, { error: "Enter a valid Malawi mobile number." });
+  if (!/^[0-9a-f-]{36}$/i.test(bundleId)) return reply(400, { error: "A valid bundle is required." });
+  if (!/^(?:\\+?265)?0?[789][0-9]{8}$/.test(recipientRaw)) return reply(400, { error: "Enter a valid Malawi mobile number." });
   if (!/^[A-Za-z0-9_-]{16,80}$/.test(idempotencyKey)) return reply(400, { error: "A valid idempotency key is required." });
 
   const recipient = recipientRaw.startsWith("+265") ? recipientRaw :
@@ -52,46 +53,44 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data: existing } = await adminClient.from("service_orders")
-    .select("id,user_id,status,amount_mwk,provider,service_type,recipient_msisdn,created_at")
+  const { data: existing } = await adminClient.from("bundle_orders")
+    .select("id,user_id,status,amount_mwk,provider,recipient_msisdn,created_at")
     .eq("idempotency_key", idempotencyKey).maybeSingle();
   if (existing) {
     if (existing.user_id !== userData.user.id) return reply(409, { error: "Idempotency key already used." });
     return reply(200, { order: existing, replayed: true, message: "Existing unpaid order draft returned." });
   }
 
-  const { data: item, error: itemError } = await adminClient.from("service_catalog")
-    .select("id,provider,service_type,name,amount_mwk,is_active")
-    .eq("id", catalogId).eq("is_active", true).maybeSingle();
-  if (itemError || !item) return reply(404, { error: "This service is not currently available." });
+  const { data: bundle, error: bundleError } = await adminClient.from("bundle_catalog")
+    .select("id,provider,name,price_mwk,active")
+    .eq("id", bundleId).eq("active", true).maybeSingle();
+  if (bundleError || !bundle) return reply(404, { error: "This bundle is not currently available." });
 
-  const { data: order, error: insertError } = await adminClient.from("service_orders").insert({
+  const { data: order, error: insertError } = await adminClient.from("bundle_orders").insert({
     user_id: userData.user.id,
-    catalog_item_id: item.id,
-    provider: item.provider,
-    service_type: item.service_type,
+    bundle_id: bundle.id,
     recipient_msisdn: recipient,
-    amount_mwk: item.amount_mwk,
-    status: "PENDING",
+    provider: bundle.provider,
+    amount_mwk: bundle.price_mwk,
+    status: "awaiting_payment",
     idempotency_key: idempotencyKey,
-    metadata: { catalogue_name: item.name, stage: "unpaid_draft" },
-  }).select("id,status,amount_mwk,provider,service_type,recipient_msisdn,created_at").single();
+  }).select("id,status,amount_mwk,provider,recipient_msisdn,created_at").single();
 
   if (insertError) {
     if (insertError.code === "23505") {
-      const { data: retry } = await adminClient.from("service_orders")
-        .select("id,user_id,status,amount_mwk,provider,service_type,recipient_msisdn,created_at")
+      const { data: retry } = await adminClient.from("bundle_orders")
+        .select("id,user_id,status,amount_mwk,provider,recipient_msisdn,created_at")
         .eq("idempotency_key", idempotencyKey).maybeSingle();
       if (retry?.user_id === userData.user.id) return reply(200, { order: retry, replayed: true });
       return reply(409, { error: "This request has already been processed." });
     }
-    console.error("Order draft insert failed:", insertError.message);
+    console.error("Bundle order draft insert failed:", insertError.message);
     return reply(500, { error: "Could not create the order draft." });
   }
 
   return reply(201, {
     order,
-    message: "Unpaid order draft created. No money has been collected and no bundle has been delivered.",
+    message: "Unpaid bundle order draft created. No money has been collected and no bundle has been delivered.",
     payment_enabled: false,
     fulfilment_enabled: false,
   });
