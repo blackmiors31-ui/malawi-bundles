@@ -1,15 +1,17 @@
-# Malawi Bundles Website Prototype
+# Malawi Bundles
 
-Responsive front-end prototype for Malawi mobile bundle selection.
+Responsive digital-services platform interface for Malawi.
 
-## Features
-- Airtel and TNM network selection
-- Mobile data and Wi-Fi bundle categories
-- Sample bundle cards and MWK prices
-- Five colour themes
-- Malawi phone-number validation and order preview
+## Current build
+The customer and administrator pages are front-end previews. The first interface milestone includes:
+- Five-colour palette (black, charcoal, red, green and white).
+- Administrator colour-intensity controls with live preview, save and reset.
+- Responsive customer home and administrator overview.
+- Rounded-square top navigation icons.
+- Clear integration status labels; no invented live prices, balances, payments or delivery confirmations.
 
-## Important limitations
-This is a front-end demonstration only. Bundle names, allowances and prices are sample placeholders, not verified current operator offers. It does not connect to Airtel Malawi, TNM, mobile money, banks, or a payment gateway. It does not purchase or deliver bundles. Real purchases require authorised operator/reseller APIs and secure payment integration.
+## Open locally
+Serve this folder with any static web server. The main page is `index.html`; the administrator interface preview is `admin.html`.
 
-Open `index.html` in a browser to preview the website.
+## Important
+No production authentication, database, wallet, payment processing, SMS, supplier delivery or regulated money-transfer functionality is connected yet. Do not use this static preview to collect personal or financial information. See `docs/phase-one-architecture.md` for the backend and security foundation plan.
