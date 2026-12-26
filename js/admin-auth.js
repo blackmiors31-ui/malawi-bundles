@@ -18,7 +18,7 @@
     .admin-signout{margin-left:12px;padding:10px 14px;border:1px solid #444;border-radius:8px;background:#171717;color:#fff}
     .admin-role-label{display:inline-block;margin-left:12px;padding:6px 10px;border-radius:20px;background:#203927;color:#d5ffdc;font-size:11px;text-transform:uppercase}
     .catalogue-editor{margin:18px 0;padding:20px;border:1px solid #3a3a3a;border-radius:12px;background:#111}.catalogue-editor h3{margin:0 0 8px}.catalogue-editor p{color:#aaa;line-height:1.5}.catalogue-draft-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.catalogue-draft-form label{display:grid;gap:6px;color:#ddd;font-size:13px}.catalogue-draft-form input,.catalogue-draft-form select{width:100%;box-sizing:border-box;padding:11px;border:1px solid #444;border-radius:7px;background:#090909;color:#fff}.catalogue-draft-form .wide{grid-column:1/-1}.catalogue-draft-form button{justify-self:start}.catalogue-draft-form [role=status]{align-self:center;color:#b9e8c1;font-size:13px}
-  `;
+     .bulk-catalogue{margin:18px 0;padding:18px;border:1px dashed #555;border-radius:10px;background:#181818}.bulk-catalogue p{color:#aaa;line-height:1.5}.bulk-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.file-pick{display:inline-flex;align-items:center;padding:10px 14px;border:1px solid #555;border-radius:8px;cursor:pointer;color:#fff}.file-pick input{max-width:220px;margin-left:8px;color:#ccc}.bulk-catalogue [role=status]{color:#b9e8c1;font-size:13px}\n `;
   document.head.appendChild(style);
 
   const screen=document.createElement("div");
@@ -39,7 +39,7 @@
     const head=document.querySelector(".page-head");
     if(head){const btn=document.createElement("button");btn.className="admin-signout";btn.textContent="Sign out";btn.addEventListener("click",async()=>{await client.auth.signOut();location.reload();});head.appendChild(btn);}
     await refreshCounts(client,role);
-    initCatalogueDraftForm(client,role);
+    initCatalogueDraftForm(client,role);\n    initCatalogueCsvImport(client,role);
   }
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const when=v=>v?new Date(v).toLocaleString("en-MW",{dateStyle:"medium",timeStyle:"short"}):"—";
@@ -90,6 +90,48 @@
       const data=await rows(client,"support_tickets","id,subject,status,priority,created_at");
       renderTable("supportTable",["Ticket","Subject","Priority","Status","Created"],data.map(x=>['<span class="admin-data-muted">'+esc(String(x.id).slice(0,8))+'…</span>',esc(x.subject),esc(x.priority),'<span class="admin-status">'+esc(x.status)+'</span>',esc(when(x.created_at))]),"No support tickets have been submitted.");
     }else renderTable("supportTable",["Access"],[["Support requests restricted for this staff role."]],"");
+  }
+  function initCatalogueCsvImport(client,role){
+    const file=document.getElementById("catalogueCsvFile"),button=document.getElementById("importCatalogueCsv"),status=document.getElementById("catalogueCsvStatus");
+    if(!file||!button||!status||!["super_admin","bundle_manager"].includes(role))return;
+    function parseCsv(source){
+      const rows=[];let row=[],cell="",quoted=false;
+      for(let i=0;i<source.length;i++){const c=source[i];
+        if(quoted){if(c==='"'&&source[i+1]==='"'){cell+='"';i++;}else if(c==='"')quoted=false;else cell+=c;}
+        else if(c==='"')quoted=true;else if(c===","){row.push(cell);cell="";}
+        else if(c==="\\n"||c==="\\r"){if(c==="\\r"&&source[i+1]==="\\n")i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell="";}
+        else cell+=c;
+      }
+      if(quoted)throw Error("CSV has an unclosed quotation mark.");
+      row.push(cell);if(row.some(v=>v.trim()))rows.push(row);return rows;
+    }
+    button.addEventListener("click",async()=>{
+      const selected=file.files&&file.files[0];if(!selected){status.textContent="Choose a CSV file first.";return;}
+      if(selected.size>1048576){status.textContent="CSV must be smaller than 1 MB.";return;}
+      button.disabled=true;button.textContent="Importing…";
+      try{
+        const parsed=parseCsv(await selected.text());if(parsed.length<2)throw Error("CSV needs a header and at least one data row.");
+        const headers=parsed.shift().map(v=>v.trim().replace(/^\\uFEFF/,"").toLowerCase());
+        const required=["provider","name","supplier_sku","price_mwk","validity_minutes"];
+        const missing=required.filter(k=>!headers.includes(k));if(missing.length)throw Error("Missing columns: "+missing.join(", "));
+        if(parsed.length>100)throw Error("Import a maximum of 100 rows at a time.");
+        let success=0;const failures=[];
+        for(let i=0;i<parsed.length;i++){
+          const record={};headers.forEach((key,n)=>record[key]=(parsed[i][n]||"").trim());const line=i+2;
+          if(required.some(k=>!record[k])){failures.push("row "+line+": required value missing");continue;}
+          if(!["TNM","AIRTEL"].includes(record.provider.toUpperCase())){failures.push("row "+line+": provider must be TNM or AIRTEL");continue;}
+          const numeric=["price_mwk","validity_minutes","data_mb","voice_minutes","sms_count"];
+          if(numeric.some(k=>record[k]&&!/^\\d+(\\.\\d+)?$/.test(record[k]))){failures.push("row "+line+": invalid number");continue;}
+          const payload={action:"create_draft",provider:record.provider.toUpperCase(),name:record.name,supplier_sku:record.supplier_sku,price_mwk:record.price_mwk,validity_minutes:record.validity_minutes,data_mb:record.data_mb||"0",voice_minutes:record.voice_minutes||"0",sms_count:record.sms_count||"0",description:record.description||""};
+          try{const result=await client.functions.invoke("manage-bundle-catalogue",{body:payload});if(result.error)throw result.error;success++;}
+          catch(e){failures.push("row "+line+": "+(e.message||"save failed"));}
+          status.textContent="Processed "+(i+1)+" / "+parsed.length+" rows…";
+        }
+        status.textContent="Saved "+success+" inactive draft(s). "+failures.length+" failed. "+failures.slice(0,8).join("; ");
+        if(success)await refreshCounts(client,role);
+      }catch(e){status.textContent=e.message||"CSV import failed.";}
+      finally{button.disabled=false;button.textContent="Import CSV drafts";}
+    });
   }
   function initCatalogueDraftForm(client,role){
     const editor=document.getElementById("catalogueEditor");
