@@ -135,7 +135,8 @@ async function renderCustomerDashboard() {
     const displayName = profile.data?.display_name || user.user_metadata?.display_name || user.email;
     const orderRows = orders.data.map(item => [
       "<small>" + esc(item.id.slice(0,8)) + "…</small>", esc(item.provider), esc(item.recipient_msisdn),
-      esc(moneyText(item.amount_mwk)), '<span class="account-status">' + esc(item.status) + "</span>", esc(dateText(item.created_at))
+      esc(moneyText(item.amount_mwk)), '<span class="account-status">' + esc(item.status) + "</span>", esc(dateText(item.created_at)),
+      item.status === "awaiting_payment" ? '<button class="account-inline-btn" data-pay-order="' + esc(item.id) + '">Pay securely</button>' : "—"
     ]);
     const paymentRows = payments.data.map(item => [esc(item.provider), esc(moneyText(item.amount_mwk)), esc(item.status), esc(dateText(item.created_at))]);
     const notificationRows = notifications.data.map(item => [
@@ -156,7 +157,7 @@ async function renderCustomerDashboard() {
         <div><small>BUNDLE ORDERS</small><b>${orders.data.length}</b></div>
         <div><small>UNREAD NOTIFICATIONS</small><b>${notifications.data.filter(item => !item.read_at).length}</b></div>
       </div>
-      <div class="account-section"><h3>My bundle orders</h3>${renderTable(["Reference","Network","Recipient","Amount","Status","Date"], orderRows, "You have no bundle orders yet.")}</div>
+      <div class="account-section"><h3>My bundle orders</h3>${renderTable(["Reference","Network","Recipient","Amount","Status","Date","Payment"], orderRows, "You have no bundle orders yet.")}</div>
       <div class="account-section"><h3>My payments</h3>${renderTable(["Provider","Amount","Status","Date"], paymentRows, "No payment records are available.")}</div>
       <div class="account-section"><h3>Notifications</h3>${renderTable(["Message","Date","Status"], notificationRows, "No notifications yet.")}</div>
       <div class="account-section"><h3>Saved recipients</h3>
@@ -184,6 +185,24 @@ async function renderCustomerDashboard() {
       setNotice("You have signed out.", "success");
     });
     dialog.querySelector("#refreshDashboard").addEventListener("click", renderCustomerDashboard);
+    dialog.querySelectorAll("[data-pay-order]").forEach(button => button.addEventListener("click", async () => {
+      button.disabled = true;
+      const original = button.textContent;
+      button.textContent = "Preparing checkout…";
+      try {
+        const result = await db.functions.invoke("create-paychangu-checkout", {
+          body: { order_id: button.dataset.payOrder }
+        });
+        if (result.error) throw result.error;
+        if (!result.data?.checkout_url) throw new Error(result.data?.error || "Secure checkout is not available.");
+        window.location.assign(result.data.checkout_url);
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = original;
+        setNotice(error.message || "Payment could not be started. No money has been collected.", "error");
+      }
+    }));
+
     dialog.querySelectorAll("[data-read]").forEach(button => button.addEventListener("click", async () => {
       const result = await db.from("customer_notifications").update({read_at:new Date().toISOString()}).eq("id", button.dataset.read);
       if (result.error) setNotice(result.error.message, "error"); else renderCustomerDashboard();
