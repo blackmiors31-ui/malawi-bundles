@@ -17,6 +17,7 @@
     .admin-auth-brand{color:#ff4545;font-weight:900;letter-spacing:.12em;font-size:12px}
     .admin-signout{margin-left:12px;padding:10px 14px;border:1px solid #444;border-radius:8px;background:#171717;color:#fff}
     .admin-role-label{display:inline-block;margin-left:12px;padding:6px 10px;border-radius:20px;background:#203927;color:#d5ffdc;font-size:11px;text-transform:uppercase}
+    .catalogue-editor{margin:18px 0;padding:20px;border:1px solid #3a3a3a;border-radius:12px;background:#111}.catalogue-editor h3{margin:0 0 8px}.catalogue-editor p{color:#aaa;line-height:1.5}.catalogue-draft-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.catalogue-draft-form label{display:grid;gap:6px;color:#ddd;font-size:13px}.catalogue-draft-form input,.catalogue-draft-form select{width:100%;box-sizing:border-box;padding:11px;border:1px solid #444;border-radius:7px;background:#090909;color:#fff}.catalogue-draft-form .wide{grid-column:1/-1}.catalogue-draft-form button{justify-self:start}.catalogue-draft-form [role=status]{align-self:center;color:#b9e8c1;font-size:13px}
   `;
   document.head.appendChild(style);
 
@@ -37,7 +38,7 @@
     if(heading){const badge=document.createElement("span");badge.className="admin-role-label";badge.textContent=labelRole(role);heading.appendChild(badge);}
     const head=document.querySelector(".page-head");
     if(head){const btn=document.createElement("button");btn.className="admin-signout";btn.textContent="Sign out";btn.addEventListener("click",async()=>{await client.auth.signOut();location.reload();});head.appendChild(btn);}
-    await refreshCounts(client,role);
+    await refreshCounts(client,role);\n    initCatalogueDraftForm(client,role);
   }
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const when=v=>v?new Date(v).toLocaleString("en-MW",{dateStyle:"medium",timeStyle:"short"}):"—";
@@ -88,6 +89,31 @@
       const data=await rows(client,"support_tickets","id,subject,status,priority,created_at");
       renderTable("supportTable",["Ticket","Subject","Priority","Status","Created"],data.map(x=>['<span class="admin-data-muted">'+esc(String(x.id).slice(0,8))+'…</span>',esc(x.subject),esc(x.priority),'<span class="admin-status">'+esc(x.status)+'</span>',esc(when(x.created_at))]),"No support tickets have been submitted.");
     }else renderTable("supportTable",["Access"],[["Support requests restricted for this staff role."]],"");
+  }
+  function initCatalogueDraftForm(client,role){
+    const editor=document.getElementById("catalogueEditor");
+    const form=document.getElementById("catalogueDraftForm");
+    if(!editor||!form||!["super_admin","bundle_manager"].includes(role))return;
+    editor.hidden=false;
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const button=form.querySelector("button[type=submit]");
+      const status=document.getElementById("catalogueDraftStatus");
+      const values=new FormData(form);
+      const payload={action:"create_draft"};
+      for(const key of ["provider","name","supplier_sku","price_mwk","validity_minutes","data_mb","voice_minutes","sms_count","description"]){
+        payload[key]=String(values.get(key)??"").trim();
+      }
+      button.disabled=true;button.textContent="Saving draft…";status.textContent="";
+      try{
+        const result=await client.functions.invoke("manage-bundle-catalogue",{body:payload});
+        if(result.error)throw result.error;
+        status.textContent=result.data?.message||"Draft saved inactive.";
+        form.reset();
+        await refreshCounts(client,role);
+      }catch(err){status.textContent=err.message||"Could not save the draft.";}
+      finally{button.disabled=false;button.textContent="Save inactive draft";}
+    });
   }
   async function main(){
     await loadSdk();
