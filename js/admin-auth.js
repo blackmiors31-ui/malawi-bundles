@@ -224,6 +224,7 @@
     const forgot=document.getElementById("adminForgot");
     const authTitle=document.getElementById("adminAuthTitle");
     const authIntro=document.getElementById("adminAuthIntro");
+    let recoveringPassword=false;
     forgot.addEventListener("click",async()=>{
       const email=String(form.elements.email.value||"").trim().toLowerCase();
       if(!email){error("Enter your administrator email address first.");form.elements.email.focus();return;}
@@ -237,6 +238,7 @@
     });
     client.auth.onAuthStateChange(async(event,session)=>{
       if(event==="PASSWORD_RECOVERY"&&session){
+        recoveringPassword=true;
         authTitle.textContent="Choose a new password";
         authIntro.textContent="Create a new password for your account. Use at least 8 characters.";
         form.innerHTML='<label>New password</label><input name="newPassword" type="password" minlength="8" autocomplete="new-password" required><label>Confirm new password</label><input name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required><button type="submit">Update password</button>';
@@ -257,6 +259,7 @@
       }
     });
     const loginHandler=async event=>{
+      if(recoveringPassword)return;
       event.preventDefault();
       const button=form.querySelector("button");button.disabled=true;button.textContent="Checking access…";
       const email=String(new FormData(form).get("email")||"").trim().toLowerCase();
