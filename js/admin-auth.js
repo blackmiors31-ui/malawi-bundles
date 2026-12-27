@@ -24,7 +24,7 @@
 
   const screen=document.createElement("div");
   screen.className="admin-auth-screen";
-  screen.innerHTML='<section class="admin-auth-card"><div class="admin-auth-brand">MALAWI BUNDLES · SECURE ADMIN</div><h1>Administrator sign in</h1><p>Use your approved staff account. Customer accounts do not automatically have administrator access.</p><form id="adminLogin"><label>Email address</label><input name="email" type="email" autocomplete="username" required><label>Password</label><input name="password" type="password" autocomplete="current-password" required><button type="submit">Sign in securely</button></form><div id="adminAuthError" class="admin-auth-error" hidden></div></section>';
+  screen.innerHTML='<section class="admin-auth-card"><div class="admin-auth-brand">MALAWI BUNDLES · SECURE ADMIN</div><h1 id="adminAuthTitle">Administrator sign in</h1><p id="adminAuthIntro">Use your approved staff account. Customer accounts do not automatically have administrator access.</p><form id="adminLogin"><label>Email address</label><input name="email" type="email" autocomplete="username" required><label>Password</label><input name="password" type="password" autocomplete="current-password" required><button type="submit">Sign in securely</button></form><button type="button" id="adminForgot" style="margin-top:12px;background:transparent;border:0;color:#ff7777;text-decoration:underline;cursor:pointer">Forgot password?</button><div id="adminAuthError" class="admin-auth-error" hidden></div></section>';
   document.body.appendChild(screen);
 
   function loadSdk(){
@@ -221,7 +221,42 @@
     await loadSdk();
     const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     const form=document.getElementById("adminLogin");
-    form.addEventListener("submit",async event=>{
+    const forgot=document.getElementById("adminForgot");
+    const authTitle=document.getElementById("adminAuthTitle");
+    const authIntro=document.getElementById("adminAuthIntro");
+    forgot.addEventListener("click",async()=>{
+      const email=String(form.elements.email.value||"").trim().toLowerCase();
+      if(!email){error("Enter your administrator email address first.");form.elements.email.focus();return;}
+      forgot.disabled=true;forgot.textContent="Sending recovery email…";
+      try{
+        const result=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+        if(result.error)throw result.error;
+        const box=document.getElementById("adminAuthError");box.hidden=false;box.style.background="#17351f";box.style.color="#d5ffdc";box.textContent="If this email belongs to an account, a password-reset link has been sent. Check your inbox and spam folder.";
+      }catch(err){error(err.message||"Could not send the recovery email.");}
+      finally{forgot.disabled=false;forgot.textContent="Forgot password?";}
+    });
+    client.auth.onAuthStateChange(async(event,session)=>{
+      if(event==="PASSWORD_RECOVERY"&&session){
+        authTitle.textContent="Choose a new password";
+        authIntro.textContent="Create a new password for your account. Use at least 8 characters.";
+        form.innerHTML='<label>New password</label><input name="newPassword" type="password" minlength="8" autocomplete="new-password" required><label>Confirm new password</label><input name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required><button type="submit">Update password</button>';
+        forgot.hidden=true;
+        form.onsubmit=async ev=>{
+          ev.preventDefault();
+          const values=new FormData(form),p=String(values.get("newPassword")||""),c=String(values.get("confirmPassword")||"");
+          if(p.length<8){error("Use at least 8 characters.");return;}
+          if(p!==c){error("The passwords do not match.");return;}
+          const button=form.querySelector("button");button.disabled=true;button.textContent="Updating…";
+          try{
+            const updated=await client.auth.updateUser({password:p});
+            if(updated.error)throw updated.error;
+            await client.auth.signOut();
+            location.reload();
+          }catch(err){error(err.message||"Password update failed.");button.disabled=false;button.textContent="Update password";}
+        };
+      }
+    });
+    const loginHandler=async event=>{
       event.preventDefault();
       const button=form.querySelector("button");button.disabled=true;button.textContent="Checking access…";
       const email=String(new FormData(form).get("email")||"").trim().toLowerCase();
@@ -237,7 +272,8 @@
         }
         await enter(client,signed.data.user,membership.data.role);
       }catch(err){error(err.message||"Administrator sign-in failed.");button.disabled=false;button.textContent="Sign in securely";}
-    });
+    };
+    form.addEventListener("submit",loginHandler);
     const session=await client.auth.getSession();
     if(session.data.session){
       const membership=await client.from("admin_memberships").select("role,active").eq("user_id",session.data.session.user.id).maybeSingle();
